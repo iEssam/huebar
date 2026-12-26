@@ -100,7 +100,7 @@ class Controller implements Huebar {
   private busyUntil = 0;
   private dirty = false;
   private measure = false;
-  private painted = { top: '', bottom: '' };
+  private painted: { top?: string; bottom?: string } = {};
   private metaTime = 0;
   private dead = false;
   private dark = matchMedia('(prefers-color-scheme: dark)');
@@ -207,7 +207,7 @@ class Controller implements Huebar {
     if (!this.rootEdge) this.root.restore();
     if (!s.cssVars) this.clearVars();
 
-    this.painted = { top: '', bottom: '' };
+    this.painted = {};
     if (colors !== undefined) this.set(colors);
     else if (this.tweens.top.target) {
       this.sampleEdges(true);
@@ -275,10 +275,10 @@ class Controller implements Huebar {
    * always reports upright. An open Duo reports the closed size, so it never is.
    */
   private findBars() {
-    const pick = innerWidth > innerHeight ? Math.max : Math.min;
-    const full = pick(screen.width, screen.height);
+    const full = innerWidth > innerHeight ? screen.height : screen.width;
     const narrow = document.documentElement.clientWidth < full - 1;
-    const edges = narrow && this.support.platform === 'ios' ? EDGES : MAIN;
+    // An iframe is narrow too, but Safari only reads the top page.
+    const edges = narrow && top === self && this.support.platform === 'ios' ? EDGES : MAIN;
     this.moved ||= edges !== this.edges;
     this.edges = edges;
   }

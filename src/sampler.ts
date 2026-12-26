@@ -161,7 +161,7 @@ export class Sampler {
         continue;
       }
 
-      const surface = this.isSurface(el);
+      const surface = this.isSurface(el, edge);
       // Clicking a ::backdrop hits the element that owns it. It also shows
       // around a dialog that is too narrow to be the surface itself.
       if (!surface || !contains(el, x, y)) {
@@ -241,11 +241,16 @@ export class Sampler {
     return null;
   }
 
-  /** Wide enough, and not a button or card floating clear of both sides. */
-  private isSurface(el: Element) {
-    const { left, right, width } = el.getBoundingClientRect();
+  /**
+   * Wide enough, and not a button or card floating clear of both sides.
+   * Down a side, tall is enough too, as for a sidebar.
+   */
+  private isSurface(el: Element, edge: Edge) {
+    const { left, right, width, height } = el.getBoundingClientRect();
+    const { minCoverage } = this.options;
     const visible = visibleWidth();
-    return width >= visible * this.options.minCoverage && (left <= SIDE || right >= visible - SIDE);
+    const covers = width >= visible * minCoverage || (beside(edge) && height >= innerHeight * minCoverage);
+    return covers && (left <= SIDE || right >= visible - SIDE);
   }
 
   private isModal(el: Element) {

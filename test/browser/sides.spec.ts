@@ -51,6 +51,20 @@ test('picks the color that covers most of a mixed side', async ({ h, page }) => 
   await expect.poll(async () => (await sides(page)).map((s) => s.state)).toEqual(['#ffffff', '#ffffff']);
 });
 
+test('a narrow sidebar colors the bar on its own side only', async ({ h, page }) => {
+  await h.open(`<section style="height:900px;background:#ffffff"></section>
+    <nav style="position:fixed;top:0;left:0;width:100px;height:100%;background:#1d4ed8"></nav>`);
+  await h.expect('#ffffff', '#ffffff');
+  expect((await sides(page)).map((s) => s.state)).toEqual(['#1d4ed8', '#ffffff']);
+});
+
+test('an iframe has no side bars', async ({ h, page }) => {
+  await h.open('<iframe src="/frame" style="width:200px;height:300px"></iframe>');
+  const frame = page.frames()[1]!;
+  await frame.addScriptTag({ path: 'dist/huebar.global.js' });
+  expect(await frame.evaluate(() => window.Huebar.createHuebar().state.left)).toBeNull();
+});
+
 test('drops the side bars when the phone opens, and brings them back when it closes', async ({ h, page }) => {
   await h.open(SECTIONS);
   await page.evaluate(() => {
@@ -103,7 +117,11 @@ test('follows a modal down the side', async ({ h, page }) => {
 });
 
 test.describe('elsewhere', () => {
-  test.use({ userAgent: undefined });
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Safari/605.1.15',
+    hasTouch: false,
+  });
   test('a narrow desktop window has no side bars', async ({ h, page }) => {
     await h.open(SECTIONS, { strips: true });
     expect((await sides(page)).map((s) => [s.shown, s.state])).toEqual([[false, null], [false, null]]);
