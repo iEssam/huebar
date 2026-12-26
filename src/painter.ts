@@ -1,22 +1,27 @@
 import { CLEAR, parseColor, resolveColor, toHex } from './color.js';
 import type { Edge, RGBA } from './types.js';
 
-const EDGES: readonly Edge[] = ['top', 'bottom'];
+export const EDGES: readonly Edge[] = ['top', 'bottom', 'left', 'right'];
+
+/** Whether an edge runs down the side of the page. */
+export const beside = (edge: Edge) => edge === 'left' || edge === 'right';
 
 /**
  * WebKit skips fixed elements 10px or thinner and reads 4px in from the edge,
  * so 12px is the smallest comfortable strip.
  */
-export const STRIP_HEIGHT = 12;
+export const STRIP = 12;
 
 const css = (el: HTMLElement, styles: Record<string, string>) => {
   for (const name in styles) el.style.setProperty(name, styles[name]!, 'important');
 };
 
+/** Fixed, untouchable, and free of the page's and the browser's own styles. */
+const LAYER = { all: 'initial', display: 'block', position: 'fixed', 'pointer-events': 'none' };
+
 /** `<meta name="theme-color">` for Chrome on Android, installed apps, Samsung and Safari 15–18. */
 export class ThemeColor {
   private meta: HTMLMetaElement | null = null;
-  private value = '';
 
   write(color: string) {
     if (!this.meta) {
@@ -24,7 +29,7 @@ export class ThemeColor {
       this.meta.name = 'theme-color';
       this.meta.setAttribute('data-huebar-ui', '');
     }
-    if (color !== this.value) this.meta.content = this.value = color;
+    if (color !== this.meta.content) this.meta.content = color;
     // Browsers use the first matching tag, so ours goes ahead of any static
     // or media-specific ones. Client routers may also replace the head.
     if (!this.meta.isConnected) document.head?.prepend(this.meta);
@@ -33,7 +38,6 @@ export class ThemeColor {
   destroy() {
     this.meta?.remove();
     this.meta = null;
-    this.value = '';
   }
 }
 
@@ -41,38 +45,30 @@ export class ThemeColor {
 export class Strips {
   readonly host = document.createElement('div');
   private strips = {} as Record<Edge, HTMLElement>;
+  private colors: Partial<Record<Edge, string>> = {};
   private raised = false;
 
   constructor(feather: number) {
     this.host.setAttribute('data-huebar-ui', '');
     this.host.setAttribute('aria-hidden', 'true');
     css(this.host, {
-      all: 'initial',
-      display: 'block',
-      position: 'fixed',
-      inset: '0 auto auto 0',
+      ...LAYER,
+      top: '0',
+      left: '0',
       width: '0',
       height: '0',
-      margin: '0',
-      padding: '0',
-      border: '0',
-      overflow: 'visible',
-      background: 'none',
-      'pointer-events': 'none',
       'z-index': '2147483647',
     });
     for (const edge of EDGES) {
       const strip = document.createElement('div');
+      const side = beside(edge);
       strip.setAttribute('data-huebar-strip', edge);
       css(strip, {
-        all: 'initial',
-        display: 'block',
-        position: 'fixed',
-        left: '0',
-        right: '0',
+        ...LAYER,
         [edge]: '0',
-        height: `${STRIP_HEIGHT}px`,
-        'pointer-events': 'none',
+        [side ? 'top' : 'left']: '0',
+        [side ? 'height' : 'width']: '100%',
+        [side ? 'width' : 'height']: `${STRIP}px`,
         // Its own compositing layer: WebKit re-reads the edges when a fixed
         // layer repaints, not when a color changes inside a shared one.
         'will-change': 'transform',
@@ -90,9 +86,8 @@ export class Strips {
    */
   feather(px: number) {
     for (const edge of EDGES) {
-      const direction = edge === 'top' ? 'to bottom' : 'to top';
-      const mask = px > 0
-        ? `linear-gradient(${direction}, #000, transparent ${Math.min(px, STRIP_HEIGHT)}px)`
+      const mask = px > 0 && !beside(edge)
+        ? `linear-gradient(to ${edge === 'top' ? 'bottom' : 'top'}, #000, transparent ${Math.min(px, STRIP)}px)`
         : 'linear-gradient(transparent, transparent)';
       css(this.strips[edge], { '-webkit-mask-image': mask, 'mask-image': mask });
     }
@@ -105,7 +100,7 @@ export class Strips {
 
   write(edge: Edge, color: string) {
     this.attach();
-    css(this.strips[edge], { 'background-color': color });
+    if (this.colors[edge] !== color) css(this.strips[edge], { 'background-color': (this.colors[edge] = color) });
   }
 
   /** Ask WebKit to read again after a transition, in case it skipped a frame. */
@@ -121,14 +116,13 @@ export class Strips {
    * As a manual popover the strips sit above the backdrop and stay readable.
    */
   raise() {
-    if (typeof this.host.showPopover !== 'function') return;
     this.lower();
     this.attach();
     this.host.setAttribute('popover', 'manual');
     try {
       this.host.showPopover();
       this.raised = true;
-    } catch {
+    } catch { // Not supported, or not allowed right now.
       this.host.removeAttribute('popover');
     }
   }

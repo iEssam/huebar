@@ -1,6 +1,7 @@
 import { CLEAR, distance, fade, over, parseColor, resolveColor } from './color.js';
 import { gradientAt } from './gradient.js';
 import { isLive, isMedia, mediaAt } from './media.js';
+import { beside, EDGES } from './painter.js';
 import type { Edge, HuebarOptions, RGBA, SourceFn } from './types.js';
 
 export type SamplerOptions = Required<
@@ -8,7 +9,8 @@ export type SamplerOptions = Required<
 >;
 
 const OPAQUE = 0.98;
-const MARKS = '[data-huebar],[data-huebar-top],[data-huebar-bottom]';
+export const ATTRIBUTES = ['data-huebar', ...EDGES.map((edge) => `data-huebar-${edge}`)];
+const MARKS = ATTRIBUTES.map((name) => `[${name}]`).join();
 
 const parentOf = (el: Element): Element | null =>
   el.parentElement ?? ((el.getRootNode() as ShadowRoot).host || null);
@@ -30,6 +32,9 @@ function stackAt(root: Document | ShadowRoot, x: number, y: number): Element[] {
  * measures there. Elsewhere clientWidth is the smaller one, for scrollbars.
  */
 const visibleWidth = () => Math.min(document.documentElement.clientWidth, innerWidth);
+
+/** A side passes much more of the page than the top or bottom does. */
+const SIDE_PROBES = [1, 2, 3, 4, 5, 6, 7].map((n) => n / 8);
 
 /** The default body margin. An element this close to a side still reaches it. */
 const SIDE = 8;
@@ -75,14 +80,19 @@ export class Sampler {
     const width = visibleWidth();
     const height = innerHeight;
     if (!width || !height) return null;
-    const { probes, probeOffset } = this.options;
-    const y = edge === 'top' ? probeOffset : height - probeOffset;
+    const { probeOffset } = this.options;
+    const side = beside(edge);
+    const probes = side ? SIDE_PROBES : this.options.probes;
+    const [along, across] = side ? [height, width] : [width, height];
+    const depth = edge === 'top' || edge === 'left' ? probeOffset : across - probeOffset;
 
     const opacity = new Map<Element, number>();
     const hits: Sample[] = [];
     let modal = false;
     probes.forEach((fraction, i) => {
-      const hit = this.probe(edge, Math.min(width - 1, fraction * width), y, `${edge}${i}`, now, force, opacity);
+      const at = Math.min(along - 1, fraction * along);
+      const [x, y] = side ? [depth, at] : [at, depth];
+      const hit = this.probe(edge, x, y, `${edge}${i}`, now, force, opacity);
       hits.push(hit);
       modal ||= hit.modal;
     });
@@ -151,7 +161,7 @@ export class Sampler {
         continue;
       }
 
-      const surface = this.isSurface(el);
+      const surface = this.isSurface(el, edge);
       // Clicking a ::backdrop hits the element that owns it. It also shows
       // around a dialog that is too narrow to be the surface itself.
       if (!surface || !contains(el, x, y)) {
@@ -231,11 +241,16 @@ export class Sampler {
     return null;
   }
 
-  /** Wide enough, and not a button or card floating clear of both sides. */
-  private isSurface(el: Element) {
-    const { left, right, width } = el.getBoundingClientRect();
+  /**
+   * Wide enough, and not a button or card floating clear of both sides.
+   * Down a side, tall is enough too, as for a sidebar.
+   */
+  private isSurface(el: Element, edge: Edge) {
+    const { left, right, width, height } = el.getBoundingClientRect();
+    const { minCoverage } = this.options;
     const visible = visibleWidth();
-    return width >= visible * this.options.minCoverage && (left <= SIDE || right >= visible - SIDE);
+    const covers = width >= visible * minCoverage || (beside(edge) && height >= innerHeight * minCoverage);
+    return covers && (left <= SIDE || right >= visible - SIDE);
   }
 
   private isModal(el: Element) {

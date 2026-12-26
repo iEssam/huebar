@@ -15,7 +15,7 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 | `transition` | `240` ms, `ease-out`, `oklab` | A duration, `false`, or `{ duration, easing, space }` |
 | `respectReducedMotion` | `true` | Change instantly when the visitor prefers reduced motion |
 | `adjust` | none | `(color, edge) => color`, applied before painting |
-| `probes` | `[0.1, 0.5, 0.9]` | Where along the edge to read, as fractions of the width. The most common color wins |
+| `probes` | `[0.1, 0.5, 0.9]` | Where to read along the top and bottom, as fractions of the width. The most common color wins. Side bars use seven fixed points |
 | `probeOffset` | `2` | Distance from the edge to read, in px |
 | `minCoverage` | `0.4` | Skip elements narrower than this share of the viewport. Buttons and cards more than 8px clear of both sides are always skipped |
 | `media` | `true` | Read pixels from images, video and canvas |
@@ -30,9 +30,9 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 
 ## Methods
 
-**`set(colors, transition?)`** holds colors until you release them. `colors` is a CSS color for both edges, or `{ top, bottom }`. An edge you leave out is untouched. `'auto'` or `null` releases an edge. `'transparent'` lets the page show through (below). Throws a `TypeError` for an invalid color.
+**`set(colors, transition?)`** holds colors until you release them. `colors` is a CSS color for every edge, or any of `{ top, bottom, left, right }`. An edge you leave out is untouched. `'auto'` or `null` releases an edge. `'transparent'` lets the page show through (below). Throws a `TypeError` for an invalid color.
 
-**`auto(edge?)`** releases one edge or both.
+**`auto(edge?)`** releases one edge or all of them.
 
 **`push(colors, transition?)`** adds a temporary layer above `set()` and detection. Returns a function that removes it. Layers can be removed in any order.
 
@@ -62,7 +62,7 @@ In Safari 26+ on iPhone the page then scrolls behind the bar, with only Safari's
 
 ## Properties
 
-**`state`** is `{ top, bottom }`, each with:
+**`state`** is `{ top, bottom, left, right }`. `left` and `right` are `null` unless Safari on iPhone has a bar beside the page, as on a closed iPhone Duo or in landscape. Each has:
 
 - `color`: the target color, as `#rrggbb`
 - `source`: `'auto'`, `'manual'` or `'layer'`
@@ -78,7 +78,7 @@ In Safari 26+ on iPhone the page then scrolls behind the bar, with only Safari's
 | Attribute | Effect |
 | --- | --- |
 | `data-huebar="<color>"` | Use this color for the element and everything in it |
-| `data-huebar-top`, `data-huebar-bottom` | The same, for one edge. They win over `data-huebar` |
+| `data-huebar-top`, `-bottom`, `-left`, `-right` | The same, for one edge. They win over `data-huebar` |
 | `data-huebar="transparent"` | Let the page show through the bar while this element is at the edge |
 | `data-huebar="ignore"` | Look through the element |
 | `data-huebar="auto"` | Return to detection inside a marked parent |
