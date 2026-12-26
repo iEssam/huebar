@@ -135,6 +135,7 @@ const { browser, platform, version, standalone, engine } = bar.support;
 const safari = (os: string) => browser === 'safari' && platform === os && (version ?? 0) >= 26 && !standalone;
 const ROWS: { name: string; top: Cell; bottom: Cell; how: string; you: boolean }[] = [
   { name: 'Safari 26+, iPhone', top: YES, bottom: YES, how: 'Fixed strips. Safari blends the color with Liquid Glass, so it’s a close tint.', you: safari('ios') },
+  { name: 'Safari 27, iPhone Duo', top: ['yes', 'Side bar when closed'], bottom: ['part', 'Closed only'], how: 'Closed, the clock and buttons sit beside the page, and that bar follows it too. Open, there is one bar on top.', you: false },
   { name: 'Safari 26+, iPad', top: ['part', 'Until first scroll'], bottom: ['no', 'No bar'], how: 'Fixed strips. WebKit locks the top color after the visitor scrolls or taps.', you: safari('ipados') },
   { name: 'Safari 26+, Mac', top: ['part', 'Until first scroll'], bottom: ['no', 'No bar'], how: 'Same lock as iPad.', you: safari('macos') },
   { name: 'Safari 15 to 18', top: YES, bottom: ['no', 'Not separately'], how: 'theme-color, one color for the browser.', you: browser === 'safari' && !!version && version < 26 && !standalone },

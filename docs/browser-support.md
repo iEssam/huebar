@@ -9,6 +9,7 @@ The bars belong to the browser. A page can only leave hints, and each browser re
 | Safari 26+ edge rules | Read from WebKit's source at [`52009c01cc`](https://github.com/WebKit/WebKit/tree/52009c01cc593c04dfdb76d6c1a9adbdb4cfd0be) (December 2026) |
 | Chrome on Android rules | Read from Chromium's source at [`c6fa7ec2d0`](https://github.com/chromium/chromium/tree/c6fa7ec2d01758cc8247ab1111557c31ece54258) (December 2026) |
 | Safari 26+ on iPhone and iPad | Bar pixels compared with the page in the iOS Simulator: iPhone on 26.2 and 27.3, iPad on 27.3 (December 2026) |
+| Safari on iPhone Duo | The same comparison on the 27.3 simulator: closed and open in both orientations, half open in one (December 2026) |
 | Safari 26+ ignores `theme-color` | Developer reports, and seen in the 26.2 simulator. Apple hasn't documented it |
 | Safari 15–18, Samsung Internet, Firefox | Published compatibility data |
 | Huebar's detection and output | Automated tests in Chromium, on desktop and an emulated Pixel. CI also runs them in Firefox and Playwright's WebKit |
@@ -37,8 +38,18 @@ Limits:
 
 - Safari draws its buttons and address field in Liquid Glass over the color. On iPhone the area around them matched the hex value in the simulator. On iPad the whole bar is a close tint.
 - iPad Safari has no bottom bar. The page reaches the screen edge.
-- In landscape, Safari also reads the left and right edges. Huebar leaves those alone.
 - Turning off "Allow Website Tinting" didn't change the result on iPhone in the 27.3 simulator. Private Browsing is untested.
+
+### Bars beside the page
+
+Safari also reads the left and right edges. On iPhone, Huebar adds strips there whenever the page is narrower than the screen:
+
+- **iPhone Duo, closed:** the clock and buttons sit in a bar on the right, or on the left when rotated. There is no top bar.
+- **Other iPhones in landscape:** the empty gutters on both sides.
+
+One bar runs past many sections, so it takes the color that covers most of that side. It can't be transparent, because no page lies beneath it. Pages without a `width=device-width` viewport are laid out wider than the screen, so their side bars are not detected.
+
+An open or half-open Duo has one bar on top and none at the bottom. Its color is a close tint, as on iPad, but it kept following the page after a swipe. Safari sends the same user agent and screen size open and closed, so `support` can't tell the two apart and still reports the bottom as `live`.
 
 ## Safari 15 to 18
 

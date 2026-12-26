@@ -1,4 +1,5 @@
-export type Edge = 'top' | 'bottom';
+/** `left` and `right` are the bars beside the page, as on a closed iPhone Duo or an iPhone in landscape. */
+export type Edge = 'top' | 'bottom' | 'left' | 'right';
 
 /** sRGB with alpha. Every channel is 0–1. */
 export type RGBA = readonly [r: number, g: number, b: number, a: number];
@@ -10,8 +11,8 @@ export type RGBA = readonly [r: number, g: number, b: number, a: number];
  */
 export type BarColor = string;
 
-/** One color for both bars, or one per edge. Edges you leave out are not touched. */
-export type BarColors = BarColor | { top?: BarColor | null; bottom?: BarColor | null };
+/** One color for every bar, or one per edge. Edges you leave out are not touched. */
+export type BarColors = BarColor | Partial<Record<Edge, BarColor | null>>;
 
 export type EasingName = 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
 
@@ -36,7 +37,7 @@ export interface HuebarOptions {
   /** Last chance to alter a color before it is painted. */
   adjust?: (color: string, edge: Edge) => string;
 
-  /** Horizontal positions to read, as fractions of the viewport width. Default `[0.1, 0.5, 0.9]`. */
+  /** Horizontal positions to read at the top and bottom, as fractions of the viewport width. Default `[0.1, 0.5, 0.9]`. */
   probes?: readonly number[];
   /** Distance from the viewport edge to read, in px. Default `2`. */
   probeOffset?: number;
@@ -61,7 +62,7 @@ export interface HuebarOptions {
    * background for the bottom system bar. `'auto'` means `'bottom'` there and
    * `false` everywhere else.
    */
-  root?: 'auto' | Edge | false;
+  root?: 'auto' | 'top' | 'bottom' | false;
   /** Publish `--huebar-*` custom properties on `:root`. Default `true`. */
   cssVars?: boolean;
 }
@@ -82,6 +83,9 @@ export interface EdgeState {
 export interface HuebarState {
   top: EdgeState;
   bottom: EdgeState;
+  /** `null` unless Safari on iPhone leaves room for a bar beside the page. */
+  left: EdgeState | null;
+  right: EdgeState | null;
 }
 
 export interface ViewportState {
@@ -154,7 +158,7 @@ export interface HuebarEvents {
 export interface Huebar {
   /** Hold colors. Pass `'auto'` or `null` for an edge to release it. */
   set(colors: BarColors, transition?: TransitionOptions | number | false): void;
-  /** Release both edges, or one, back to detection. */
+  /** Release every edge, or one, back to detection. */
   auto(edge?: Edge): void;
   /**
    * Put a temporary color above everything else, for menus and sheets.
