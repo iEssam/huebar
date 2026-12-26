@@ -121,7 +121,16 @@ test('the backdrop, click-through, light and Tailwind scenes read the right colo
   await open('Light edition');
   await expect(read.first()).toHaveText('#ffd9e6');
   await open('Tailwind');
-  await expect(read.first()).toHaveText(/^#ffd/);
-  await phone.locator('iframe').evaluate((el) => (el as HTMLIFrameElement).contentWindow!.scrollTo(0, 340));
-  await expect(read.first()).toHaveText('#1e1a4d');
+  // The exact color, because the last scene's pink starts with #ffd too.
+  await expect(read.first()).toHaveText('#ffd230');
+  // WebKit loses a scroll made while the frame is off screen.
+  await expect(async () => {
+    await phone.locator('iframe').evaluate((el) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const frame = (el as HTMLIFrameElement).contentWindow!;
+      frame.scrollTo(0, 0);
+      frame.scrollTo(0, 340);
+    });
+    await expect(read.first()).toHaveText('#1e1a4d', { timeout: 800 });
+  }).toPass({ timeout: 8000 });
 });
