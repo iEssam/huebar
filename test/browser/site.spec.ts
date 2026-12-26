@@ -7,6 +7,7 @@ const TYPES: Record<string, string> = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
   '.woff2': 'font/woff2',
 };
 
@@ -87,4 +88,17 @@ test('the iPhone Duo scene follows the page closed and open', async ({ page }) =
   await expect(phone.locator('.bar.side')).toBeHidden();
   await expect(phone.locator('.bar.top')).toBeVisible();
   await scrolled('Top #ff5b35');
+});
+
+test('the share image exists at the size the page declares', async ({ page }) => {
+  await page.goto('http://site.test/');
+  const meta = (name: string) => page.locator(`meta[property="og:image${name}"]`).getAttribute('content');
+  const { pathname } = new URL((await meta(''))!);
+  const size = await page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return [String(image.naturalWidth), String(image.naturalHeight)];
+  }, pathname);
+  expect(size).toEqual([await meta(':width'), await meta(':height')]);
 });
