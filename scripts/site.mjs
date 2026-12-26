@@ -4,7 +4,7 @@ import { build, context } from 'esbuild';
 const serve = process.argv.includes('--serve');
 rmSync('site/dist', { recursive: true, force: true });
 mkdirSync('site/dist', { recursive: true });
-for (const file of ['index.html', 'stage.html', 'favicon.svg']) cpSync(`site/${file}`, `site/dist/${file}`);
+for (const file of ['index.html', 'stage.html', 'favicon.svg', 'og.png']) cpSync(`site/${file}`, `site/dist/${file}`);
 
 const options = {
   entryPoints: ['site/main.ts', 'site/stage.ts', 'site/main.css', 'site/stage.css'],
