@@ -142,6 +142,7 @@ class Controller implements Huebar {
     const layer: Layer = { colors: {} };
     for (const edge of EDGES) if (values[edge]) layer.colors[edge] = values[edge]!;
     this.layers.push(layer);
+    this.sampleEdges(); // A transparent layer reports the page beneath it.
     this.update(transition);
     return () => {
       const index = this.layers.indexOf(layer);

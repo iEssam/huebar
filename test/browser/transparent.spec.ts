@@ -95,3 +95,22 @@ for (const how of ['markup', 'set']) test(`a modal still colors the bars when ${
   await page.evaluate(() => document.querySelector('dialog')!.close());
   await expect.poll(() => strips(page)).toEqual([hidden, hidden]);
 });
+
+test('a transparent layer over a held color reports the page behind it', async ({ h, page }) => {
+  await h.open(PAGE, { strips: true, colors: '#ffffff' });
+  const color = await page.evaluate(() => {
+    window.bar.push('transparent');
+    return window.bar.state.bottom.color;
+  });
+  expect(color).toBe('#e5482d');
+});
+
+test('a transparent mark works on a background that ignores pointer events', async ({ h, page }) => {
+  await h.open(
+    '<div data-huebar="transparent" style="position:absolute;inset:0;pointer-events:none"></div>',
+    { strips: true },
+    '<style>body{background:#0f3d2e}</style>',
+  );
+  await h.expect('#0f3d2e', '#0f3d2e');
+  expect(await strips(page)).toEqual([hidden, hidden]);
+});
