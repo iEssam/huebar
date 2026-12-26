@@ -102,6 +102,8 @@ class Controller implements Huebar {
   private _due = 0;
   private _busyUntil = 0;
   private _dirty = false;
+  /** Set by the first touch or scroll. Nobody can pull a page before that. */
+  private _awake = false;
   private _measure = false;
   private _painted: { top?: string; bottom?: string } = {};
   private _metaTime = 0;
@@ -358,7 +360,7 @@ class Controller implements Huebar {
     const canvas =
       // The page's own background is moving while a theme change runs. Safari
       // would also read these layers for a bar that is meant to be see-through.
-      color && idle && scrollY > end - innerHeight && !this._seeThrough.bottom && performance.now() >= this._busyUntil
+      color && idle && this._awake && scrollY > end - innerHeight && !this._seeThrough.bottom && performance.now() >= this._busyUntil
         ? canvasColor(this._root._base())
         : null;
     if (!canvas) return this._pageEnd._hide();
@@ -508,6 +510,7 @@ class Controller implements Huebar {
     const passive = { signal, passive: true, capture: true };
     const request = () => this._request();
     const scrolled = ({ target }: Event) => {
+      this._awake = true;
       // A carousel in the middle of the page cannot change what is at an edge.
       if (target instanceof Element && this._edges === MAIN) {
         const { top, bottom } = target.getBoundingClientRect();
@@ -528,6 +531,11 @@ class Controller implements Huebar {
     };
 
     addEventListener('scroll', scrolled, passive);
+    const touched = () => {
+      this._awake = true;
+      this._request();
+    };
+    addEventListener('touchstart', touched, { ...passive, once: true });
     addEventListener('resize', resized, passive);
     window.visualViewport?.addEventListener('resize', resized, { signal });
     window.visualViewport?.addEventListener('scroll', request, { signal });

@@ -60,6 +60,8 @@ class Light implements LightHuebar {
   private _timer = 0;
   private _busy = 0;
   private _dirty = false;
+  /** Set by the first touch or scroll. Nobody can pull a page before that. */
+  private _awake = false;
   private _still = matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(private _options: LightOptions) {
@@ -187,7 +189,7 @@ class Light implements LightHuebar {
     // WebKit animates the strips at a lower frame rate with these layers around.
     // They only show in a pull, so without one they wait for the final color.
     const idle = scrollY > end || !(this._tweens.top.active || this._tweens.bottom.active);
-    const near = idle && scrollY > end - innerHeight && performance.now() >= this._busy;
+    const near = idle && this._awake && scrollY > end - innerHeight && performance.now() >= this._busy;
     const canvas = near && canvasColor(this._root._base());
     if (!canvas) return this._end._hide();
     this._end._show(toHex(this._tweens.bottom.current!), canvas, end, null);
@@ -232,7 +234,12 @@ class Light implements LightHuebar {
       this._request();
       this._request(DELAY);
     };
-    addEventListener('scroll', () => this._request(), passive);
+    const moved = () => {
+      this._awake = true;
+      this._request();
+    };
+    addEventListener('scroll', moved, passive);
+    addEventListener('touchstart', moved, { ...passive, once: true });
     addEventListener('resize', forget, passive);
     addEventListener('load', ({ target }) => (target instanceof HTMLLinkElement ? forget() : this._request(DELAY)), passive);
     addEventListener('pageshow', forget, { signal });
