@@ -64,16 +64,15 @@ for (const light of [false, true]) {
       await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
       const during = await page.evaluate(async () => {
         const layers = () => [...document.querySelectorAll<HTMLElement>('html > [data-huebar-ui]')].filter((el) => +el.style.zIndex < 0).length;
-        window.bar.set('#7a2048', 300 as never);
+        window.bar.set('#7a2048', 1500 as never);
         const seen: number[] = [];
-        const start = performance.now();
-        while (performance.now() - start < 150) {
+        // Frames, not time: a slow machine draws only a few in a while.
+        while (seen.length < 5) {
           await new Promise(requestAnimationFrame);
           seen.push(layers());
         }
         return seen.slice(1);
       });
-      expect(during.length).toBeGreaterThan(1);
       expect(Math.max(...during)).toBe(0);
       await expect
         .poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('html > [data-huebar-ui]')].filter((el) => +el.style.zIndex < 0)[0]?.style.backgroundColor))
