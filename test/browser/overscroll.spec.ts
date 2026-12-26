@@ -24,6 +24,7 @@ for (const light of [false, true]) {
         await page.evaluate(() => window.bar.destroy());
         const plain = await page.screenshot();
         await page.evaluate(() => (window.bar = window.Huebar.createHuebar({ transition: false })));
+        await page.evaluate(() => dispatchEvent(new Event('scroll')));
         await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
         expect(await page.screenshot()).toEqual(plain);
       } else {
@@ -56,6 +57,15 @@ for (const light of [false, true]) {
       await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
       await page.evaluate(() => window.bar.destroy());
       expect(await page.evaluate(() => document.querySelectorAll('[data-huebar-ui]').length)).toBe(0);
+    });
+
+    test('adds nothing to a short page until it is touched', async ({ h, page }) => {
+      await h.open('<section style="background:#7a2048"></section>', light ? {} : { overscroll: true });
+      await h.expect('#7a2048', '#7a2048');
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(parts)).toBe(0);
+      await page.evaluate(() => document.body.dispatchEvent(new Event('touchstart', { bubbles: true })));
+      await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
     });
 
     test('steps aside while a color animates, then takes the final one', async ({ h, page }) => {
