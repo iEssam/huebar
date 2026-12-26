@@ -4,25 +4,17 @@ export const CLEAR: RGBA = [0, 0, 0, 0];
 
 const clamp = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 
-const NUMBER = String.raw`([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(%?)`;
-const RGB = new RegExp(
-  `^rgba?\\(\\s*${NUMBER}[\\s,]+${NUMBER}[\\s,]+${NUMBER}(?:\\s*[,/]\\s*${NUMBER})?\\s*\\)$`,
-  'i',
-);
-const SRGB = new RegExp(
-  `^color\\(\\s*srgb\\s+${NUMBER}\\s+${NUMBER}\\s+${NUMBER}(?:\\s*/\\s*${NUMBER})?\\s*\\)$`,
-  'i',
-);
-
-const channel = (n: string | undefined, percent: string | undefined, scale: number) =>
-  clamp(percent ? +n! / 100 : +n! / scale);
+/** `rgb(…)` in both comma and space syntax, and `color(srgb …)`. */
+const COLOR = /^(?:rgba?\(|color\(\s*(srgb)\s)\s*([^()]+)\)$/;
+const CHANNEL = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?%?$/;
 
 /** Parse the forms computed styles normally use, without touching the DOM. */
 export function parseSimple(input: string): RGBA | null {
   const value = input.trim().toLowerCase();
-  if (value === 'transparent') return CLEAR;
+  // Computed styles never use these, so the light edition leaves them to the canvas.
+  if (!__LIGHT__ && value === 'transparent') return CLEAR;
 
-  if (value[0] === '#') {
+  if (!__LIGHT__ && value[0] === '#') {
     let hex = value.slice(1);
     if (hex.length === 3 || hex.length === 4) hex = hex.replace(/./g, '$&$&');
     if (!/^(?:[\da-f]{6}|[\da-f]{8})$/.test(hex)) return null;
@@ -30,16 +22,12 @@ export function parseSimple(input: string): RGBA | null {
     return [at(0), at(2), at(4), hex.length === 8 ? at(6) : 1];
   }
 
-  const rgb = RGB.exec(value);
-  const m = rgb || SRGB.exec(value);
-  if (!m) return null;
-  const scale = rgb ? 255 : 1;
-  return [
-    channel(m[1], m[2], scale),
-    channel(m[3], m[4], scale),
-    channel(m[5], m[6], scale),
-    m[7] === undefined ? 1 : channel(m[7], m[8], 1),
-  ];
+  const m = COLOR.exec(value);
+  const parts = m ? m[2]!.trim().split(/\s*[,/]\s*|\s+/) : [];
+  if (!m || !/^[34]$/.test(`${parts.length}`) || !parts.every((part) => CHANNEL.test(part))) return null;
+  const at = (i: number, scale: number) => clamp(parseFloat(parts[i]!) / (parts[i]!.endsWith('%') ? 100 : scale));
+  const scale = m[1] ? 1 : 255;
+  return [at(0, scale), at(1, scale), at(2, scale), parts[3] ? at(3, 1) : 1];
 }
 
 /** Source-over compositing: `top` painted on `under`. */
@@ -88,15 +76,21 @@ function fromOklab([L, a, b]: Triple, alpha: number): RGBA {
   ];
 }
 
+/** Straight sRGB interpolation, alpha included. */
+export const lerp = (a: RGBA, b: RGBA, t: number): RGBA => {
+  const at = (i: 0 | 1 | 2 | 3) => a[i] + (b[i] - a[i]) * t;
+  return [at(0), at(1), at(2), at(3)];
+};
+
 export function mix(a: RGBA, b: RGBA, t: number, space: 'oklab' | 'srgb' = 'oklab'): RGBA {
   if (t <= 0) return a;
   if (t >= 1) return b;
-  const lerp = (x: number, y: number) => x + (y - x) * t;
-  const alpha = lerp(a[3], b[3]);
-  if (space === 'srgb') return [lerp(a[0], b[0]), lerp(a[1], b[1]), lerp(a[2], b[2]), alpha];
+  const plain = lerp(a, b, t);
+  if (space === 'srgb') return plain;
   const p = toOklab(a);
   const q = toOklab(b);
-  return fromOklab([lerp(p[0], q[0]), lerp(p[1], q[1]), lerp(p[2], q[2])], alpha);
+  const at = (i: 0 | 1 | 2) => p[i] + (q[i] - p[i]) * t;
+  return fromOklab([at(0), at(1), at(2)], plain[3]);
 }
 
 /** Largest channel difference, 0–1. */

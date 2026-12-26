@@ -58,6 +58,12 @@ export interface HuebarOptions {
   /** Pixels of each strip to show, fading out. `0` keeps them invisible. Default `0`. */
   stripFeather?: number;
   /**
+   * Color the area Safari shows when a visitor pulls past the end of the page.
+   * The page itself is not changed. `'auto'` does so on iPhone and iPad only.
+   * Default `'auto'`.
+   */
+  overscroll?: 'auto' | boolean;
+  /**
    * Which edge drives the root background. Chrome on Android uses the root
    * background for the bottom system bar. `'auto'` means `'bottom'` there and
    * `false` everywhere else.

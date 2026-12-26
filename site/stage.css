@@ -46,3 +46,16 @@ dialog p { margin-bottom: 1.25rem; }
 article { padding: 20px 20px 160px; background: #fff; color: #14161a; }
 article p { margin-bottom: 1rem; }
 article figure { height: 220px; margin: 24px -20px; }
+
+.backdrop body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#ffb199, #ff5b7f 45%, #4b2e83); }
+.backdrop main { padding: 3rem 1.25rem 45vh; }
+.backdrop h1 { margin-bottom: 85vh; }
+.slab { min-height: 260px; margin: 0 -1.25rem 85vh; }
+
+.glow { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(#ffd36e, #ef6f6c); }
+.glow.late { background: linear-gradient(#0d1b4c, #a3318f); }
+.glow + .app { position: relative; }
+
+#page { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+#page.pulled { transform: translateY(-130px); }
+html:has(.pulled) { background: var(--end); }

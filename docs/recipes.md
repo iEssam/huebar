@@ -101,3 +101,13 @@ Add `data-huebar="ignore"` to that header, or it will read its own color back.
 ```
 
 For something pinned to the bottom in Chrome on Android, use `bottom: env(safe-area-inset-bottom)`, as [Chrome's edge-to-edge guide](https://developer.chrome.com/docs/css-ui/edge-to-edge) recommends. The browser can then move it without a layout.
+
+## A decorative layer that shouldn't count
+
+Click-through layers and pseudo-element backdrops are read like any other background. To keep one out, such as a faint noise texture:
+
+```html
+<div class="noise" data-huebar="ignore"></div>
+```
+
+A pseudo-element can't carry an attribute. Move it to an element of its own, or mark the area it covers with the color you want.

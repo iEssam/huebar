@@ -12,8 +12,8 @@ npm run dev      # showcase at http://localhost:4173
 | `npm run typecheck` | Types for the library, site and tests |
 | `npm run test:unit` | Color, gradient, timing and platform logic |
 | `npm run test:browser` | Real pages in a real browser |
-| `npm run size` | Fails above 13 kB gzipped |
-| `npm run bench` | Cost of reading both edges |
+| `npm run size` | Fails above 15 kB gzipped, or 8.5 kB for the light edition |
+| `npm run bench` | Cost of a read and of a scrolling frame, for both editions |
 | `npm run check:package` | Package exports and types |
 
 ## Reporting a bar that looks wrong

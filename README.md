@@ -4,7 +4,10 @@ Huebar keeps the browser's top and bottom bars the same color as your page. It r
 
 - Colors the top and bottom bars separately where the browser allows it
 - Works with any framework, or none
-- No dependencies, about 13 kB gzipped
+- Finds fixed gradients, `::before` and `::after` backdrops, and layers that ignore the pointer
+- Fills the area past the end of the page in Safari on iPhone and iPad
+- No dependencies: about 14 kB gzipped, or 8 kB for the [light edition](#light-edition)
+- A [Tailwind CSS plugin](docs/tailwind.md) for versions 3 and 4
 - TypeScript types included
 
 ```sh
@@ -23,6 +26,40 @@ That is the whole setup for most pages. For a page without a build step:
 <script src="https://cdn.jsdelivr.net/npm/huebar"></script>
 <script>const bar = Huebar.createHuebar()</script>
 ```
+
+## Light edition
+
+For a site of plain sections, gradients and themes, import a smaller build:
+
+```js
+import { createHuebar } from 'huebar/light'
+
+const bar = createHuebar()
+```
+
+Or as a script tag:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/huebar/dist/huebar-light.global.js"></script>
+```
+
+| | Full | Light |
+| --- | --- | --- |
+| Gzipped | about 14 kB | about 8 kB |
+| Sections, gradients, themes, route changes | Yes | Yes |
+| Fixed backdrops on `<html>` and `<body>`, click-through layers | Yes | Yes |
+| `::before` and `::after` on other elements | Yes | No |
+| Safari past the page end | Yes | Yes, except over a fixed backdrop |
+| `data-huebar` attributes and Tailwind classes | Yes | Yes |
+| `set()`, `auto()`, `sample()`, `refresh()`, `state`, `destroy()` | Yes | Yes |
+| Bar color and text color variables | Yes | Yes |
+| Bottom bar in Chrome on Android | Yes | No |
+| Modals, popovers, shadow roots, conic gradients | Yes | No |
+| Images, video and canvas | Yes | No |
+| Transparent bars, bars beside the page | Yes | No |
+| `push()`, `source()`, `configure()`, events, toolbar and safe-area variables | Yes | No |
+
+The shared names mean the same in both, so moving up only changes the import.
 
 ## What works where
 
@@ -49,7 +86,7 @@ Safari 26 blends the color with Liquid Glass, so expect a close tint and not an 
 
 ## Point it at the right color
 
-Detection handles solid colors, translucent layers, gradients, images, video and canvas. When you want something else, say so in the markup:
+Detection handles solid colors, translucent layers, gradients, fixed backdrops, images, video and canvas. When you want something else, say so in the markup:
 
 ```html
 <section data-huebar="#0f3d2e">…</section>
@@ -133,6 +170,7 @@ Leave that tag in place. Huebar adds its own ahead of it and removes it on `dest
 ## More
 
 - [API reference](docs/api.md)
+- [Tailwind CSS plugin](docs/tailwind.md)
 - [Recipes for React, Vue, Next.js, GSAP and custom overlays](docs/recipes.md)
 - [Browser support, evidence and limits](docs/browser-support.md)
 - [How it works](docs/how-it-works.md)
