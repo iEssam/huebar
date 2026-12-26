@@ -350,7 +350,9 @@ class Controller implements Huebar {
   /** Color the area past the end of the page, once its end is near. */
   private _paintEnd() {
     if (!this._pageEnd) return;
-    const color = this._tweens.bottom.current;
+    // Not the color in between: these layers are large, so repainting them on
+    // every frame would slow the animation. The page beside them has changed too.
+    const color = this._tweens.bottom.target;
     const end = Math.max(0, document.documentElement.scrollHeight - innerHeight);
     const canvas =
       // The page's own background is moving while a theme change runs. Safari

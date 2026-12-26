@@ -82,3 +82,28 @@ test('stands back when the bottom bar is see-through', async ({ h, page }) => {
   await page.evaluate(() => window.bar.set({ bottom: 'transparent' }));
   await expect.poll(() => page.evaluate(parts)).toBe(0);
 });
+
+test('repaints the layers once per color change, not on every frame', async ({ h, page }) => {
+  await h.open(PAGE, { overscroll: true });
+  await h.scroll(1e5);
+  await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
+  const [frames, repaints] = await page.evaluate(async () => {
+    const layers = [...document.querySelectorAll<HTMLElement>('html > [data-huebar-ui]')].filter((el) => +el.style.zIndex < 0);
+    const styles = () => layers.map((el) => el.style.cssText).join();
+    let [frames, repaints, last] = [0, 0, styles()];
+    await new Promise<void>((resolve) => {
+      window.bar.on('paint', (event) => {
+        frames++;
+        requestAnimationFrame(() => {
+          if (styles() !== last) repaints++;
+          last = styles();
+          if (event.bottom === '#7a2048') resolve();
+        });
+      });
+      window.bar.set('#7a2048', { duration: 200 });
+    });
+    return [frames, repaints] as const;
+  });
+  expect(frames).toBeGreaterThan(1);
+  expect(repaints).toBe(1);
+});
