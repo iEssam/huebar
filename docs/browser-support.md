@@ -28,6 +28,7 @@ Safari checks a point 4px in from the middle of each edge. It uses the first fix
 Behaviors that follow from the source:
 
 - **Full-screen fixed elements stick.** If an element covers the whole viewport, Safari keeps the color it already had. A fixed canvas or stage alone can leave both bars on their first color.
+- **With nothing fixed at an edge, the page shows through.** Only the glass buttons sit on top. `'transparent'` uses this by dropping one strip, and was checked on iPhone in the 26.2 and 27.3 simulators. At the very top of the page there is nothing behind the status bar, so it shows the `<html>` background. iPad is untested.
 - **Updates need a repaint.** Safari looks again when a fixed element's own compositing layer repaints. A color changed inside a shared layer can be missed.
 - **Modals freeze the colors.** With a `<dialog>` backdrop over the edge, Safari keeps the previous color.
 - **iPad and Mac lock the top.** Once the visitor scrolls or interacts, the top color stops updating. Only iPhones are exempt. Without a strip, iPad Safari keeps tinting its bar from the page as it scrolls, so on a page with several colors the locked strip can match worse than Safari alone. Pass `strips: false` there if that matters more than the opening color.

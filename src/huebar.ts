@@ -64,6 +64,8 @@ function perEdge(colors: BarColors): Partial<Record<Edge, string | null>> {
   return out;
 }
 
+const isClear = (value: string) => resolveColor(value)?.[3] === 0;
+
 class Controller implements Huebar {
   support: Support;
 
@@ -73,6 +75,9 @@ class Controller implements Huebar {
   private layers: Layer[] = [];
   private detected: Partial<Record<Edge, RGBA>> = {};
   private tweens: Record<Edge, Tween> = { top: new Tween(), bottom: new Tween() };
+  private seeThrough: Record<Edge, boolean> = { top: false, bottom: false };
+  private marked: Record<Edge, boolean> = { top: false, bottom: false };
+  private covered: Record<Edge, boolean> = { top: false, bottom: false };
   private origin: Record<Edge, ColorSource> = { top: 'auto', bottom: 'auto' };
   private listeners = new Map<string, Set<(event: never) => void>>();
 
@@ -219,7 +224,12 @@ class Controller implements Huebar {
   get state(): HuebarState {
     const read = (edge: Edge) => {
       const color = this.tweens[edge].target ?? WHITE;
-      return { color: toHex(color), source: this.origin[edge], scheme: schemeOf(color) };
+      return {
+        color: toHex(color),
+        source: this.origin[edge],
+        scheme: schemeOf(color),
+        transparent: this.seeThrough[edge],
+      };
     };
     return { top: read('top'), bottom: read('bottom') };
   }
@@ -273,12 +283,15 @@ class Controller implements Huebar {
     if (now < this.busyUntil && !this.rootEdge) this.root.forget();
     let live = false;
     for (const edge of EDGES) {
-      if (this.held(edge)) continue;
+      const held = this.held(edge);
+      if (held && !isClear(held[0])) continue;
       const sample = this.sampler.read(edge, now, force);
       if (!sample) continue;
       const before = this.detected[edge];
       if (!before || distance(before, sample.color) > 0.004) this.unchanged = 0;
       this.detected[edge] = sample.color;
+      this.marked[edge] = sample.clear;
+      this.covered[edge] = sample.modal;
       live ||= sample.live;
     }
     // Moving pixels raise no events. Ease off once they stop changing.
@@ -296,7 +309,13 @@ class Controller implements Huebar {
     let changed = false;
     for (const edge of EDGES) {
       const held = this.held(edge);
-      let color = held ? resolveColor(held[0]) : this.detected[edge];
+      const wanted = held ? isClear(held[0]) : this.marked[edge];
+      // Safari holds a stale color beneath a modal, so match the modal instead.
+      const clear = wanted && !this.covered[edge];
+      if (this.seeThrough[edge] !== clear) changed = true;
+      this.seeThrough[edge] = clear;
+      // A see-through bar still reports the page color behind it.
+      let color = held && !wanted ? resolveColor(held[0]) : this.detected[edge];
       if (!color) color = this.tweens[edge].target ?? undefined;
       if (!color) continue;
       const { adjust } = this.settings;
@@ -324,7 +343,10 @@ class Controller implements Huebar {
       this.theme.write(next.top);
       this.metaTime = now;
     }
-    for (const edge of EDGES) if (next[edge] !== this.painted[edge]) this.strips?.write(edge, next[edge]);
+    for (const edge of EDGES) {
+      if (next[edge] !== this.painted[edge]) this.strips?.write(edge, next[edge]);
+      this.strips?.clear(edge, this.seeThrough[edge]);
+    }
     const rootEdge = this.rootEdge;
     if (rootEdge) this.root.write(next[rootEdge]);
     if (next.top === this.painted.top && next.bottom === this.painted.bottom) return;
@@ -571,7 +593,7 @@ class Controller implements Huebar {
 /** A stand-in for server rendering: every method is safe and does nothing. */
 function inert(): Huebar {
   const none = () => {};
-  const edge = { color: '#ffffff', source: 'auto', scheme: 'light' } as const;
+  const edge = { color: '#ffffff', source: 'auto', scheme: 'light', transparent: false } as const;
   return {
     set: none,
     auto: none,

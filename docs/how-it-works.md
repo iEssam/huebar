@@ -41,6 +41,8 @@ Two fixed 12px strips sit at the edges. Each one exists to pass a specific check
 | `will-change: transform` | Gives it a layer, so a color change triggers a new reading |
 | `popover="manual"` during a modal | Puts it above the backdrop, which would otherwise freeze the color |
 
+A transparent edge has its strip taken out of layout. With nothing fixed there to read, Safari lets the page show through.
+
 After each transition the strips are removed from layout and put back in one step. WebKit reads the edges again whenever a fixed element is added, so this catches any frame it skipped.
 
 ## Where the idea came from
