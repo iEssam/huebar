@@ -5,3 +5,8 @@ test-results/
 playwright-report/
 *.tgz
 .DS_Store
+.env*
+.npmrc
+.vercel/
+*.pem
+*.key
