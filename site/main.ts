@@ -135,13 +135,13 @@ const { browser, platform, version, standalone, engine } = bar.support;
 const safari = (os: string) => browser === 'safari' && platform === os && (version ?? 0) >= 26 && !standalone;
 const ROWS: { name: string; top: Cell; bottom: Cell; how: string; you: boolean }[] = [
   { name: 'Safari 26+, iPhone', top: YES, bottom: YES, how: 'Fixed strips. Safari blends the color with Liquid Glass, so it’s a close tint.', you: safari('ios') },
-  { name: 'Safari 26+, iPad', top: ['part', 'Until first scroll'], bottom: YES, how: 'Fixed strips. WebKit locks the top color after the visitor scrolls or taps.', you: safari('ipados') },
+  { name: 'Safari 26+, iPad', top: ['part', 'Until first scroll'], bottom: ['no', 'No bar'], how: 'Fixed strips. WebKit locks the top color after the visitor scrolls or taps.', you: safari('ipados') },
   { name: 'Safari 26+, Mac', top: ['part', 'Until first scroll'], bottom: ['no', 'No bar'], how: 'Same lock as iPad.', you: safari('macos') },
   { name: 'Safari 15 to 18', top: YES, bottom: ['no', 'Not separately'], how: 'theme-color, one color for the browser.', you: browser === 'safari' && !!version && version < 26 && !standalone },
   { name: 'Chrome, Android phone', top: ['part', 'Light mode only'], bottom: YES, how: 'theme-color for the top, except near-white. The page’s root background for the system bar below.', you: engine === 'chromium' && platform === 'android' && browser === 'chrome' && !standalone },
   { name: 'Samsung Internet', top: YES, bottom: ['part', 'Unconfirmed'], how: 'theme-color.', you: browser === 'samsung' },
   { name: 'Installed app, Android or desktop', top: YES, bottom: ['part', 'Android only'], how: 'theme-color overrides the manifest’s color while the app is open.', you: standalone && engine === 'chromium' },
-  { name: 'Home Screen app, iOS', top: NO, bottom: NO, how: 'The status bar style is fixed at launch by a meta tag.', you: standalone && engine === 'webkit' && platform !== 'macos' },
+  { name: 'Home Screen app, iOS 26+', top: ['part', 'Status bar area'], bottom: ['no', 'No bar'], how: 'The area behind the clock follows the top strip.', you: standalone && engine === 'webkit' && platform !== 'macos' },
   { name: 'Firefox', top: NO, bottom: NO, how: 'No page control on any platform.', you: engine === 'gecko' },
   { name: 'Chrome and Edge, desktop tab', top: NO, bottom: NO, how: 'No page control in tabs.', you: engine === 'chromium' && platform !== 'android' && !standalone },
 ];

@@ -8,11 +8,12 @@ The bars belong to the browser. A page can only leave hints, and each browser re
 | --- | --- |
 | Safari 26+ edge rules | Read from WebKit's source at [`52009c01cc`](https://github.com/WebKit/WebKit/tree/52009c01cc593c04dfdb76d6c1a9adbdb4cfd0be) (December 2026) |
 | Chrome on Android rules | Read from Chromium's source at [`c6fa7ec2d0`](https://github.com/chromium/chromium/tree/c6fa7ec2d01758cc8247ab1111557c31ece54258) (December 2026) |
-| Safari 26+ ignores `theme-color` | Developer reports. Apple hasn't documented it |
+| Safari 26+ on iPhone and iPad | Bar pixels compared with the page in the iOS Simulator: iPhone on 26.2 and 27.3, iPad on 27.3 (December 2026) |
+| Safari 26+ ignores `theme-color` | Developer reports, and seen in the 26.2 simulator. Apple hasn't documented it |
 | Safari 15–18, Samsung Internet, Firefox | Published compatibility data |
 | Huebar's detection and output | Automated tests in Chromium, on desktop and an emulated Pixel. CI also runs them in Firefox and Playwright's WebKit |
 
-**The final bar colors have not been checked on physical devices.** Automated browsers have no bars to look at. Shipped Safari can also differ from WebKit's main branch. If you see a mismatch on a device, please open an issue with the OS version and a screenshot.
+**The final bar colors have not been checked on physical devices.** They were checked by eye and by pixel in the iOS Simulator, but automated tests have no bars to look at. Shipped Safari can also differ from WebKit's main branch. If you see a mismatch on a device, please open an issue with the OS version and a screenshot.
 
 ## Safari 26 and later
 
@@ -29,13 +30,14 @@ Behaviors that follow from the source:
 - **Full-screen fixed elements stick.** If an element covers the whole viewport, Safari keeps the color it already had. A fixed canvas or stage alone can leave both bars on their first color.
 - **Updates need a repaint.** Safari looks again when a fixed element's own compositing layer repaints. A color changed inside a shared layer can be missed.
 - **Modals freeze the colors.** With a `<dialog>` backdrop over the edge, Safari keeps the previous color.
-- **iPad and Mac lock the top.** Once the visitor scrolls or interacts, the top color stops updating. Only iPhones are exempt.
+- **iPad and Mac lock the top.** Once the visitor scrolls or interacts, the top color stops updating. Only iPhones are exempt. Without a strip, iPad Safari keeps tinting its bar from the page as it scrolls, so on a page with several colors the locked strip can match worse than Safari alone. Pass `strips: false` there if that matters more than the opening color.
 
 Limits:
 
-- Safari blends the color with Liquid Glass, so it won't match your hex value exactly.
+- Safari draws its buttons and address field in Liquid Glass over the color. On iPhone the area around them matched the hex value in the simulator. On iPad the whole bar is a close tint.
+- iPad Safari has no bottom bar. The page reaches the screen edge.
 - In landscape, Safari also reads the left and right edges. Huebar leaves those alone.
-- Safari may use its own color when a visitor turns off website tinting or uses Private Browsing.
+- Turning off "Allow Website Tinting" didn't change the result on iPhone in the 27.3 simulator. Private Browsing is untested.
 
 ## Safari 15 to 18
 
@@ -59,7 +61,7 @@ Samsung Internet supports `theme-color`. How it colors its bottom bar isn't docu
 ## Installed apps
 
 - **Chrome and Edge:** `theme-color` colors the title bar or status bar while the app is open. The splash screen uses the manifest.
-- **iOS Home Screen:** there are no browser bars. `apple-mobile-web-app-status-bar-style` picks a status bar style at launch, and scripts can't change it.
+- **iOS Home Screen:** there are no browser bars. With the default status bar style, the area behind the clock still follows the top strip, live, in the 26.2 and 27.3 simulators. `support` reports `none` because it describes browser bars. Other values of `apple-mobile-web-app-status-bar-style` are untested.
 
 ## Not possible
 
