@@ -17,7 +17,7 @@ Safari  Android top, Android bottom     everywhere
 
 ## Reading the page
 
-For each edge, Huebar takes the stack of elements at three points and composites them from the top down: marks and source functions, media pixels, gradients, background colors and opacity, stopping once the result is opaque. The color most points agree on wins.
+For each edge, Huebar takes the stack of elements at three points, or seven down a side, and composites them from the top down: marks and source functions, media pixels, gradients, background colors and opacity, stopping once the result is opaque. The color most points agree on wins.
 
 Gradients are calculated from their computed CSS, not painted and read back. Pixels are only read from images, video and canvas.
 
@@ -31,7 +31,7 @@ Everything is event-driven. Scrolling reads at most once per frame, and DOM chan
 
 ## The Safari strips
 
-Two fixed 12px strips sit at the edges. Each one exists to pass a specific check in WebKit:
+Fixed 12px strips sit at the top and bottom, and at the sides while Safari has bars there. Each one exists to pass a specific check in WebKit:
 
 | Property | Why |
 | --- | --- |

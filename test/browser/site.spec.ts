@@ -25,6 +25,8 @@ test('every showcase scene runs and drives the drawn bars', async ({ page }) => 
   expect(scenes).toHaveLength(8);
   for (const name of scenes) {
     await page.getByRole('tab', { name, exact: true }).click();
+    // WebKit all but stops frames that are off screen, as this one is on phones.
+    await page.locator('#lab-phone').scrollIntoViewIfNeeded();
     await expect(page.locator('#lab-phone .readout code')).toHaveCount(2);
     const read = () => page.locator('#lab-phone .top .after').evaluate((el) => el.style.background);
     await expect.poll(read, { message: `${name} left the bar white` }).not.toMatch(/^(?:|rgb\(255, 255, 255\))$/);

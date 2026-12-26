@@ -1,9 +1,9 @@
 import { readTransition, Tween } from './animate.js';
 import type { Transition } from './animate.js';
 import { distance, parseColor, resolveColor, schemeOf, toHex } from './color.js';
-import { Root, Strips, ThemeColor } from './painter.js';
+import { beside, EDGES, Root, Strips, ThemeColor } from './painter.js';
 import { detectSupport } from './platform.js';
-import { Sampler } from './sampler.js';
+import { ATTRIBUTES, Sampler } from './sampler.js';
 import type {
   BarColors,
   ColorSource,
@@ -19,7 +19,7 @@ import type {
 } from './types.js';
 import { EMPTY_VIEWPORT, ViewportProbe } from './viewport.js';
 
-const EDGES: readonly Edge[] = ['top', 'bottom'];
+const MAIN: readonly Edge[] = ['top', 'bottom'];
 const WHITE: RGBA = [1, 1, 1, 1];
 
 /** DOM changes that are not scrolling are read at most this often, in ms. */
@@ -44,7 +44,7 @@ const DEFAULTS = {
   themeColor: true,
   strips: 'auto' as 'auto' | boolean,
   stripFeather: 0,
-  root: 'auto' as 'auto' | Edge | false,
+  root: 'auto' as HuebarOptions['root'],
   cssVars: true,
 };
 
@@ -52,10 +52,10 @@ type Settings = typeof DEFAULTS & Pick<HuebarOptions, 'adjust'>;
 
 /** Spread a shorthand into per-edge values. `null` means release. */
 function perEdge(colors: BarColors): Partial<Record<Edge, string | null>> {
-  const wide = typeof colors === 'string' ? { top: colors, bottom: colors } : colors;
+  const wide = typeof colors === 'string' ? null : colors;
   const out: Partial<Record<Edge, string | null>> = {};
   for (const edge of EDGES) {
-    const value = wide[edge];
+    const value = wide ? wide[edge] : (colors as string);
     if (value === undefined) continue;
     if (value === null || value === 'auto') out[edge] = null;
     else if (resolveColor(value)) out[edge] = value;
@@ -74,11 +74,13 @@ class Controller implements Huebar {
   private manual: Resolved = {};
   private layers: Layer[] = [];
   private detected: Partial<Record<Edge, RGBA>> = {};
-  private tweens: Record<Edge, Tween> = { top: new Tween(), bottom: new Tween() };
-  private seeThrough: Record<Edge, boolean> = { top: false, bottom: false };
-  private marked: Record<Edge, boolean> = { top: false, bottom: false };
-  private covered: Record<Edge, boolean> = { top: false, bottom: false };
-  private origin: Record<Edge, ColorSource> = { top: 'auto', bottom: 'auto' };
+  private tweens = { top: new Tween(), bottom: new Tween(), left: new Tween(), right: new Tween() };
+  /** The edges that have a bar now. */
+  private edges = MAIN;
+  private seeThrough: Partial<Record<Edge, boolean>> = {};
+  private marked: Partial<Record<Edge, boolean>> = {};
+  private covered: Partial<Record<Edge, boolean>> = {};
+  private origin: Partial<Record<Edge, ColorSource>> = {};
   private listeners = new Map<string, Set<(event: never) => void>>();
 
   private sampler = new Sampler();
@@ -98,7 +100,7 @@ class Controller implements Huebar {
   private busyUntil = 0;
   private dirty = false;
   private measure = false;
-  private painted = { top: '', bottom: '' };
+  private painted: { top?: string; bottom?: string } = {};
   private metaTime = 0;
   private dead = false;
   private dark = matchMedia('(prefers-color-scheme: dark)');
@@ -134,7 +136,7 @@ class Controller implements Huebar {
   }
 
   auto(edge?: Edge) {
-    this.set(edge ? { [edge]: null } : { top: null, bottom: null });
+    this.set(edge ? { [edge]: null } : 'auto');
   }
 
   push(colors: BarColors, transition?: TransitionOptions | number | false) {
@@ -205,7 +207,7 @@ class Controller implements Huebar {
     if (!this.rootEdge) this.root.restore();
     if (!s.cssVars) this.clearVars();
 
-    this.painted = { top: '', bottom: '' };
+    this.painted = {};
     if (colors !== undefined) this.set(colors);
     else if (this.tweens.top.target) {
       this.sampleEdges(true);
@@ -227,12 +229,13 @@ class Controller implements Huebar {
       const color = this.tweens[edge].target ?? WHITE;
       return {
         color: toHex(color),
-        source: this.origin[edge],
+        source: this.origin[edge] ?? 'auto',
         scheme: schemeOf(color),
-        transparent: this.seeThrough[edge],
+        transparent: !!this.seeThrough[edge],
       };
     };
-    return { top: read('top'), bottom: read('bottom') };
+    const sides = this.edges === EDGES;
+    return { top: read('top'), bottom: read('bottom'), left: sides ? read('left') : null, right: sides ? read('right') : null };
   }
 
   get viewport(): ViewportState {
@@ -266,6 +269,20 @@ class Controller implements Huebar {
     return root || null;
   }
 
+  /**
+   * Safari puts a bar beside the page on a closed iPhone Duo, and gutters in
+   * landscape. The page is then narrower than the screen, whose size iOS
+   * always reports upright. An open Duo reports the closed size, so it never is.
+   */
+  private findBars() {
+    const full = innerWidth > innerHeight ? screen.height : screen.width;
+    const narrow = document.documentElement.clientWidth < full - 1;
+    // An iframe is narrow too, but Safari only reads the top page.
+    const edges = narrow && top === self && this.support.platform === 'ios' ? EDGES : MAIN;
+    this.moved ||= edges !== this.edges;
+    this.edges = edges;
+  }
+
   /** The highest-priority explicit color for an edge: layers, then set(). */
   private held(edge: Edge): [string, ColorSource] | null {
     for (let i = this.layers.length - 1; i >= 0; i--) {
@@ -278,12 +295,13 @@ class Controller implements Huebar {
 
   private sampleEdges(force = false) {
     this.dirty = false;
+    this.findBars();
     if (!this.settings.auto) return;
     const now = performance.now();
     // While a theme change animates, the page's base color is moving too.
     if (now < this.busyUntil && !this.rootEdge) this.root.forget();
     let live = false;
-    for (const edge of EDGES) {
+    for (const edge of this.edges) {
       const held = this.held(edge);
       if (held && !isClear(held[0])) continue;
       const sample = this.sampler.read(edge, now, force);
@@ -307,13 +325,15 @@ class Controller implements Huebar {
     const calm = this.settings.respectReducedMotion && this.still.matches;
     const transition = readTransition(override, this.transition);
     const timing = calm || document.hidden ? { ...transition, duration: 0 } : transition;
-    let changed = false;
-    for (const edge of EDGES) {
+    let changed = this.moved;
+    this.moved = false;
+    for (const edge of this.edges) {
       const held = this.held(edge);
       const wanted = held ? isClear(held[0]) : this.marked[edge];
       // Safari holds a stale color beneath a modal, so match the modal instead.
-      const clear = wanted && !this.covered[edge];
-      if (this.seeThrough[edge] !== clear) changed = true;
+      // There is no page beside the page to show through.
+      const clear = !!wanted && !this.covered[edge] && !beside(edge);
+      if (!this.seeThrough[edge] === clear) changed = true;
       this.seeThrough[edge] = clear;
       // A see-through bar still reports the page color behind it.
       let color = held && !wanted ? resolveColor(held[0]) : this.detected[edge];
@@ -345,11 +365,12 @@ class Controller implements Huebar {
       this.metaTime = now;
     }
     for (const edge of EDGES) {
-      if (next[edge] !== this.painted[edge]) this.strips?.write(edge, next[edge]);
-      this.strips?.clear(edge, this.seeThrough[edge]);
+      const now = this.tweens[edge].current;
+      if (now) this.strips?.write(edge, toHex(now));
+      this.strips?.clear(edge, this.seeThrough[edge] || !this.edges.includes(edge));
     }
     const rootEdge = this.rootEdge;
-    if (rootEdge) this.root.write(next[rootEdge]);
+    if (rootEdge) this.root.write(next[rootEdge as 'top']);
     if (next.top === this.painted.top && next.bottom === this.painted.bottom) return;
     this.painted = next;
     this.emit('paint', next);
@@ -364,9 +385,10 @@ class Controller implements Huebar {
   private publishColors() {
     if (!this.settings.cssVars) return;
     const { state } = this;
-    for (const edge of EDGES) {
-      this.setVar(`--huebar-${edge}`, state[edge].color);
-      this.setVar(`--huebar-${edge}-text`, state[edge].scheme === 'dark' ? '#fff' : '#000');
+    for (const edge of MAIN) {
+      const { color, scheme } = state[edge]!;
+      this.setVar(`--huebar-${edge}`, color);
+      this.setVar(`--huebar-${edge}-text`, scheme === 'dark' ? '#fff' : '#000');
     }
   }
 
@@ -482,8 +504,7 @@ class Controller implements Huebar {
       subtree: true,
       childList: true,
       attributeFilter: [
-        'class', 'style', 'open', 'hidden', 'src', 'popover',
-        'data-huebar', 'data-huebar-top', 'data-huebar-bottom',
+        'class', 'style', 'open', 'hidden', 'src', 'popover', ...ATTRIBUTES,
       ],
     });
     this.watchRoot();
@@ -541,6 +562,7 @@ class Controller implements Huebar {
 
   private inline = '';
   private unchanged = 0;
+  private moved = false;
   private modals: Element[] = [];
 
   /** Keep the strips above whichever modal opened last. */
@@ -605,7 +627,7 @@ function inert(): Huebar {
     configure: none,
     on: () => none,
     destroy: none,
-    state: { top: edge, bottom: edge },
+    state: { top: edge, bottom: edge, left: null, right: null },
     viewport: EMPTY_VIEWPORT,
     support: {
       browser: 'other',

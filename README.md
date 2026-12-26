@@ -31,6 +31,8 @@ No library can make every browser behave the same, because some bars can't be co
 | Browser | Top bar | Bottom bar |
 | --- | --- | --- |
 | Safari 26+ on iPhone | Yes | Yes, separately |
+| Safari 26+ on iPhone Duo, closed | No top bar. The bar beside the page: yes | Yes, separately |
+| Safari 26+ on iPhone Duo, open | Yes | No bottom bar |
 | Safari 26+ on iPad | Until the first scroll or tap | No bottom bar |
 | Safari 26+ on Mac | Until the first scroll or click | No bottom bar |
 | Safari 15–18 | Yes | Not separately |
