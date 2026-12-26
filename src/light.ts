@@ -176,17 +176,18 @@ class Light implements LightHuebar {
     this._strips?._write('top', toHex(top.current!));
     this._strips?._write('bottom', toHex(bottom.current!));
     if (top.active || bottom.active) this._schedule();
-    else {
-      this._strips?._commit();
-      this._paintEnd();
-    }
+    else this._strips?._commit();
+    this._paintEnd();
   }
 
   /** Color the area past the end of the page, once its end is near. */
   private _paintEnd() {
     if (!this._end) return;
     const end = this._limit();
-    const near = scrollY > end - innerHeight && performance.now() >= this._busy;
+    // WebKit animates the strips at a lower frame rate with these layers around.
+    // They only show in a pull, so without one they wait for the final color.
+    const idle = scrollY > end || !(this._tweens.top.active || this._tweens.bottom.active);
+    const near = idle && scrollY > end - innerHeight && performance.now() >= this._busy;
     const canvas = near && canvasColor(this._root._base());
     if (!canvas) return this._end._hide();
     this._end._show(toHex(this._tweens.bottom.current!), canvas, end, null);

@@ -350,14 +350,15 @@ class Controller implements Huebar {
   /** Color the area past the end of the page, once its end is near. */
   private _paintEnd() {
     if (!this._pageEnd) return;
-    // Not the color in between: these layers are large, so repainting them on
-    // every frame would slow the animation. The page beside them has changed too.
-    const color = this._tweens.bottom.target;
+    const color = this._tweens.bottom.current;
     const end = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    // WebKit animates the strips at a lower frame rate with these layers around.
+    // They only show in a pull, so without one they wait for the final color.
+    const idle = scrollY > end || !this._edges.some((edge) => this._tweens[edge].active);
     const canvas =
       // The page's own background is moving while a theme change runs. Safari
       // would also read these layers for a bar that is meant to be see-through.
-      color && scrollY > end - innerHeight && !this._seeThrough.bottom && performance.now() >= this._busyUntil
+      color && idle && scrollY > end - innerHeight && !this._seeThrough.bottom && performance.now() >= this._busyUntil
         ? canvasColor(this._root._base())
         : null;
     if (!canvas) return this._pageEnd._hide();

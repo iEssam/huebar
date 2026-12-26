@@ -58,6 +58,28 @@ for (const light of [false, true]) {
       expect(await page.evaluate(() => document.querySelectorAll('[data-huebar-ui]').length)).toBe(0);
     });
 
+    test('steps aside while a color animates, then takes the final one', async ({ h, page }) => {
+      await h.open(PAGE, light ? {} : { overscroll: true });
+      await h.scroll(1e5);
+      await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
+      const during = await page.evaluate(async () => {
+        const layers = () => [...document.querySelectorAll<HTMLElement>('html > [data-huebar-ui]')].filter((el) => +el.style.zIndex < 0).length;
+        window.bar.set('#7a2048', 300 as never);
+        const seen: number[] = [];
+        const start = performance.now();
+        while (performance.now() - start < 150) {
+          await new Promise(requestAnimationFrame);
+          seen.push(layers());
+        }
+        return seen.slice(1);
+      });
+      expect(during.length).toBeGreaterThan(1);
+      expect(Math.max(...during)).toBe(0);
+      await expect
+        .poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('html > [data-huebar-ui]')].filter((el) => +el.style.zIndex < 0)[0]?.style.backgroundColor))
+        .toBe('rgb(122, 32, 72)');
+    });
+
     test('stands back when the page canvas is a gradient', async ({ h, page }) => {
       await h.open('<main style="height:3000px"></main>', light ? {} : { overscroll: true }, '<style>body{background:linear-gradient(red,blue)}</style>');
       await h.scroll(1e5);
@@ -81,29 +103,4 @@ test('stands back when the bottom bar is see-through', async ({ h, page }) => {
   await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
   await page.evaluate(() => window.bar.set({ bottom: 'transparent' }));
   await expect.poll(() => page.evaluate(parts)).toBe(0);
-});
-
-test('repaints the layers once per color change, not on every frame', async ({ h, page }) => {
-  await h.open(PAGE, { overscroll: true });
-  await h.scroll(1e5);
-  await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
-  const [frames, repaints] = await page.evaluate(async () => {
-    const layers = [...document.querySelectorAll<HTMLElement>('html > [data-huebar-ui]')].filter((el) => +el.style.zIndex < 0);
-    const styles = () => layers.map((el) => el.style.cssText).join();
-    let [frames, repaints, last] = [0, 0, styles()];
-    await new Promise<void>((resolve) => {
-      window.bar.on('paint', (event) => {
-        frames++;
-        requestAnimationFrame(() => {
-          if (styles() !== last) repaints++;
-          last = styles();
-          if (event.bottom === '#7a2048') resolve();
-        });
-      });
-      window.bar.set('#7a2048', { duration: 200 });
-    });
-    return [frames, repaints] as const;
-  });
-  expect(frames).toBeGreaterThan(1);
-  expect(repaints).toBe(1);
 });
