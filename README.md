@@ -4,7 +4,7 @@ Huebar keeps the browser's top and bottom bars the same color as your page. It r
 
 - Colors the top and bottom bars separately where the browser allows it
 - Works with any framework, or none
-- No dependencies, about 12 kB gzipped
+- No dependencies, about 13 kB gzipped
 - TypeScript types included
 
 ```sh
