@@ -31,13 +31,13 @@ No library can make every browser behave the same, because some bars can't be co
 | Browser | Top bar | Bottom bar |
 | --- | --- | --- |
 | Safari 26+ on iPhone | Yes | Yes, separately |
-| Safari 26+ on iPad | Until the first scroll or tap | Yes |
+| Safari 26+ on iPad | Until the first scroll or tap | No bottom bar |
 | Safari 26+ on Mac | Until the first scroll or click | No bottom bar |
 | Safari 15–18 | Yes | Not separately |
 | Chrome on Android phones | In light mode, except near-white | Yes, separately |
 | Samsung Internet | Yes | Unconfirmed |
 | Installed web apps in Chrome or Edge | Yes | Android only |
-| Home Screen apps on iOS | No | No |
+| Home Screen apps on iOS 26+ | Status bar area only | No bottom bar |
 | Firefox | No | No |
 | Desktop tabs in Chrome and Edge | No | No |
 

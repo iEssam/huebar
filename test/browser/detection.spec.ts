@@ -55,6 +55,31 @@ test('ignores small elements that happen to sit on the edge', async ({ h }) => {
   await h.expect('#0f3d2e', '#0f3d2e');
 });
 
+test('ignores wide buttons and cards that float clear of both sides', async ({ h, page }) => {
+  await h.open(`<section style="background:#6fc2a5">
+    <button style="position:fixed;bottom:0;left:24px;right:24px;width:calc(100% - 48px);height:46px;background:#14161a;border:0"></button></section>`);
+  await h.expect('#6fc2a5', '#6fc2a5');
+  // Reaching one side is enough, so split layouts still count.
+  await page.evaluate(() => document.querySelector('button')!.style.setProperty('left', '0'));
+  await h.expect('#6fc2a5', '#14161a');
+});
+
+test('keeps reading the page while iOS Safari is pinch-zoomed', async ({ h, page }) => {
+  await h.open(SECTIONS);
+  await h.expect('#e5482d', '#e5482d');
+  // iOS shrinks innerWidth and innerHeight to the visible part, makes client
+  // coordinates relative to it, and finds nothing outside. clientWidth stays.
+  await page.evaluate(() => {
+    const [width, height] = [innerWidth / 2.75, innerHeight / 2.75];
+    const real = document.elementsFromPoint.bind(document);
+    Object.defineProperty(window, 'innerWidth', { value: width });
+    Object.defineProperty(window, 'innerHeight', { value: height });
+    document.elementsFromPoint = (x, y) => (x < width && y < height ? real(x, y) : []);
+    window.bar.sample();
+  });
+  await h.expect('#e5482d', '#e5482d');
+});
+
 test('obeys data-huebar attributes', async ({ h }) => {
   await h.open(`
     <header data-huebar="ignore" style="position:fixed;inset:0 0 auto;height:60px;background:#fff"></header>
