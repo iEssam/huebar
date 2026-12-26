@@ -6,6 +6,8 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 
 `import 'huebar/auto'` starts one with default options and puts it on `window.huebar`.
 
+The [light edition](#light-edition) is at the end of this page.
+
 ### Options
 
 | Option | Default | What it does |
@@ -23,6 +25,7 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 | `themeColor` | `true` | Maintain `<meta name="theme-color">` from the top color |
 | `strips` | `'auto'` | Add the edge strips Safari 26+ reads. `'auto'` adds them in WebKit only |
 | `stripFeather` | `0` | Show this many pixels of each strip, fading out |
+| `overscroll` | `'auto'` | Fill the area past the end of the page with the bottom color. `'auto'` does so in Safari and other browsers on iPhone and iPad |
 | `root` | `'auto'` | Which edge drives the `<html>` background. `'auto'` is `'bottom'` in Chrome on Android and off elsewhere |
 | `cssVars` | `true` | Publish the `--huebar-*` variables |
 
@@ -83,4 +86,20 @@ In Safari 26+ on iPhone the page then scrolls behind the bar, with only Safari's
 | `data-huebar="ignore"` | Look through the element |
 | `data-huebar="auto"` | Return to detection inside a marked parent |
 
-A mark works even on elements with `pointer-events: none`. Those are treated as backgrounds, beneath anything detection can see. A mark on a modal `<dialog>` also covers its backdrop, so the whole edge takes that color.
+Elements with `pointer-events: none` are treated as backgrounds, beneath anything that responds to the pointer. They can be marked too. A mark on a modal `<dialog>` also covers its backdrop, so the whole edge takes that color.
+
+The [Tailwind plugin](tailwind.md) has a class for each of these.
+
+## Light edition
+
+`import { createHuebar } from 'huebar/light'` takes two options: `colors`, and `transition` as a duration in ms or `false`. `import 'huebar/light/auto'` starts one on `window.huebar`.
+
+It returns `set()`, `auto()`, `sample()`, `refresh()`, `destroy()` and `state`. They work as described above, for the top and bottom only. Each edge in `state` has `color`, `source` and `scheme`. The [README](../README.md#light-edition) lists what is left out.
+
+A modal is not followed. Hold its colors while it is open:
+
+```js
+dialog.showModal()
+bar.set({ bottom: '#fff' })
+dialog.addEventListener('close', () => bar.auto(), { once: true })
+```

@@ -39,28 +39,28 @@ export function describeViewport(input: {
 
 /** Measures viewport units and safe areas through one hidden element. */
 export class ViewportProbe {
-  private host = document.createElement('div');
-  private units: HTMLElement[];
+  private _host = document.createElement('div');
+  private _units: HTMLElement[];
 
   constructor() {
-    this.host.setAttribute('data-huebar-ui', '');
-    this.host.setAttribute('aria-hidden', 'true');
-    this.host.style.cssText =
+    this._host.setAttribute('data-huebar-ui', '');
+    this._host.setAttribute('aria-hidden', 'true');
+    this._host.style.cssText =
       'all:initial;position:absolute;top:0;left:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;' +
       'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
-    this.units = ['svh', 'lvh', 'dvh'].map((unit) => {
+    this._units = ['svh', 'lvh', 'dvh'].map((unit) => {
       const el = document.createElement('div');
       // The first declaration covers browsers without the newer units.
       el.style.cssText = `position:absolute;width:0;height:100vh;height:100${unit}`;
-      this.host.append(el);
+      this._host.append(el);
       return el;
     });
   }
 
-  read(): ViewportState {
-    if (!this.host.isConnected) document.documentElement.append(this.host);
-    const style = getComputedStyle(this.host);
-    const [small, large, current] = this.units.map((el) => el.getBoundingClientRect().height);
+  _read(): ViewportState {
+    if (!this._host.isConnected) document.documentElement.append(this._host);
+    const style = getComputedStyle(this._host);
+    const [small, large, current] = this._units.map((el) => el.getBoundingClientRect().height);
     const px = (value: string) => parseFloat(value) || 0;
     return describeViewport({
       small: small!,
@@ -77,7 +77,7 @@ export class ViewportProbe {
     });
   }
 
-  destroy() {
-    this.host.remove();
+  _destroy() {
+    this._host.remove();
   }
 }

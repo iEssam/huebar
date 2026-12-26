@@ -23,7 +23,7 @@ test('every showcase scene runs and drives the drawn bars', async ({ page }) => 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('http://site.test/');
   const scenes = await page.locator('#scenes button').allTextContents();
-  expect(scenes).toHaveLength(10);
+  expect(scenes).toHaveLength(15);
   for (const name of scenes) {
     await page.getByRole('tab', { name, exact: true }).click();
     // WebKit all but stops frames that are off screen, as this one is on phones.
@@ -101,4 +101,36 @@ test('the share image exists at the size the page declares', async ({ page }) =>
     return [String(image.naturalWidth), String(image.naturalHeight)];
   }, pathname);
   expect(size).toEqual([await meta(':width'), await meta(':height')]);
+});
+
+test('the backdrop, click-through, light and Tailwind scenes read the right colors', async ({ page }) => {
+  await page.goto('http://site.test/');
+  const phone = page.locator('#lab-phone');
+  const read = phone.locator('.readout code');
+  const open = async (name: string) => {
+    await page.getByRole('tab', { name, exact: true }).click();
+    await phone.scrollIntoViewIfNeeded();
+  };
+  await open('Backdrop');
+  await expect(read.first()).toHaveText(/^#ff(?:b1|b0|af)/);
+  await expect(read.last()).toHaveText(/^#4[b-d]2e83$|^#4[c-e]2e8/);
+  await open('Click-through');
+  await expect(read.first()).toHaveText(/^#ffd/);
+  await phone.frameLocator('iframe').getByRole('button').click();
+  await expect(read.first()).toHaveText(/^#0[d-f]1/);
+  await open('Light edition');
+  await expect(read.first()).toHaveText('#ffd9e6');
+  await open('Tailwind');
+  // The exact color, because the last scene's pink starts with #ffd too.
+  await expect(read.first()).toHaveText('#ffd230');
+  // WebKit loses a scroll made while the frame is off screen.
+  await expect(async () => {
+    await phone.locator('iframe').evaluate((el) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const frame = (el as HTMLIFrameElement).contentWindow!;
+      frame.scrollTo(0, 0);
+      frame.scrollTo(0, 340);
+    });
+    await expect(read.first()).toHaveText('#1e1a4d', { timeout: 800 });
+  }).toPass({ timeout: 8000 });
 });

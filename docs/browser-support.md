@@ -75,6 +75,15 @@ Samsung Internet supports `theme-color`. How it colors its bottom bar isn't docu
 - **Chrome and Edge:** `theme-color` colors the title bar or status bar while the app is open. The splash screen uses the manifest.
 - **iOS Home Screen:** there are no browser bars. With the default status bar style, the area behind the clock still follows the top strip, live, in the 26.2 and 27.3 simulators. `support` reports `none` because it describes browser bars. Other values of `apple-mobile-web-app-status-bar-style` are untested.
 
+## Past the ends of the page
+
+Safari on iPhone lets people pull a page beyond its top and bottom. This was tested by holding a pull in the iOS 27.3 simulator:
+
+- **Top:** Safari stretches the top bar's color over the space, so the strip is enough.
+- **Bottom:** Safari shows the page's root background, which is often white under a dark footer. Huebar adds layers beneath the page that show the bottom color there. Your page's styles, size and scroll height don't change.
+
+Nothing is added when the root background is a gradient or image, because that would hide it, when the bottom bar is transparent, or while a theme change is animating. Other browsers are left alone.
+
 ## Not possible
 
 - Coloring bars in Firefox, or in desktop Chrome and Edge tabs
@@ -84,7 +93,8 @@ Samsung Internet supports `theme-color`. How it colors its bottom bar isn't docu
 
 ## What detection can't see
 
-- **Elements with `pointer-events: none`**, because the browser leaves them out of hit tests. Add `data-huebar`.
+- **Elements with `pointer-events: none` that sit in front of other content.** The browser leaves them out of hit tests, so they are treated as backgrounds. Only the 500 elements nearest `<body>` are searched. Add `data-huebar` to one further down.
+- **`::before` and `::after` that are not `fixed` or `absolute`**, or that are rotated or skewed.
 - **CSS `url()` backgrounds.** Their pixels aren't readable, so the color beneath is used. Add `data-huebar`, or use an `<img>`.
 - **Cross-origin images, video and canvas** without CORS headers. The background behind them is used.
 - **Iframes.** Mark the `<iframe>` with a color.

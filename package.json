@@ -1,6 +1,6 @@
 {
   "name": "huebar",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Match the browser's top and bottom bars to your page as it scrolls, transitions and changes theme.",
   "keywords": [
     "theme-color",
@@ -26,7 +26,10 @@
   "sideEffects": [
     "./dist/auto.js",
     "./dist/cjs/auto.js",
-    "./dist/huebar.global.js"
+    "./dist/huebar.global.js",
+    "./dist/light-auto.js",
+    "./dist/cjs/light-auto.js",
+    "./dist/huebar-light.global.js"
   ],
   "main": "./dist/cjs/index.js",
   "module": "./dist/index.js",
@@ -54,6 +57,37 @@
         "default": "./dist/cjs/auto.js"
       }
     },
+    "./light": {
+      "import": {
+        "types": "./dist/light.d.ts",
+        "default": "./dist/light.js"
+      },
+      "require": {
+        "types": "./dist/cjs/light.d.ts",
+        "default": "./dist/cjs/light.js"
+      }
+    },
+    "./light/auto": {
+      "import": {
+        "types": "./dist/light-auto.d.ts",
+        "default": "./dist/light-auto.js"
+      },
+      "require": {
+        "types": "./dist/cjs/light-auto.d.ts",
+        "default": "./dist/cjs/light-auto.js"
+      }
+    },
+    "./light/global": "./dist/huebar-light.global.js",
+    "./tailwind": {
+      "import": {
+        "types": "./dist/tailwind.d.ts",
+        "default": "./dist/tailwind.js"
+      },
+      "require": {
+        "types": "./dist/cjs/tailwind.d.ts",
+        "default": "./dist/cjs/tailwind.js"
+      }
+    },
     "./global": "./dist/huebar.global.js",
     "./package.json": "./package.json"
   },
@@ -71,7 +105,7 @@
     "test:browser": "npm run build && npm run site && playwright test",
     "bench": "node scripts/bench.mjs",
     "size": "node scripts/size.mjs",
-    "check:package": "publint --strict && attw --pack . --profile node16 --exclude-entrypoints global",
+    "check:package": "publint --strict && attw --pack . --profile node16 --exclude-entrypoints global light/global",
     "prepublishOnly": "npm run typecheck && npm run build && npm run test:unit && npm run size && npm run check:package"
   },
   "publishConfig": {
@@ -85,7 +119,11 @@
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
+    "postcss": "^8.5.35",
     "publint": "^0.3.25",
+    "tailwindcss": "^4.3.5",
+    "tailwindcss3": "npm:tailwindcss@^3.4.19",
+    "terser": "^5.51.4",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

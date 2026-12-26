@@ -38,19 +38,54 @@ function length(value: string, size: number): number | null {
   return m ? (m[2] === '%' ? (+m[1]! / 100) * size : +m[1]!) : value === '0' ? 0 : null;
 }
 
-function readStops(args: string[], extent: number, conic: boolean): Stop[] {
+/** A layer split into parts once, since scrolling reads the same ones every frame. */
+interface Layer {
+  _repeat: boolean;
+  _kind: string;
+  _config: string;
+  /** Color and positions of each stop. */
+  _stops: [RGBA, string[]][];
+}
+
+const cache = new Map<string, (Layer | null)[]>();
+
+function readLayer(layer: string): Layer | null {
+  const m = /^(?:-webkit-)?(repeating-)?(linear|radial|conic)-gradient\(([\s\S]*)\)$/i.exec(layer);
+  if (!m) return null;
+  const args = split(m[3]!);
+  let config = '';
+  // No color starts with a digit or one of these words.
+  if (/^(?:[-+.\d]|(?:to|from|at|in|circle|ellipse|closest|farthest)\b)/i.test(args[0] ?? '')) {
+    config = args.shift()!.replace(/\s*\bin\s+[\w-]+(?:\s+(?:shorter|longer|increasing|decreasing)\s+hue)?/i, '').trim();
+  }
+  const stops: Layer['_stops'] = [];
+  for (const arg of args) {
+    const [first, ...places] = split(arg, ' ');
+    const color = parseColor(first!);
+    if (color) stops.push([color, places]); // A bare position is an interpolation hint.
+  }
+  return { _repeat: !!m[1], _kind: m[2]!.toLowerCase(), _config: config, _stops: stops };
+}
+
+function layersOf(image: string) {
+  let layers = cache.get(image);
+  if (!layers) {
+    if (cache.size > 50) cache.clear();
+    cache.set(image, (layers = split(image).map(readLayer)));
+  }
+  return layers;
+}
+
+function readStops(args: Layer['_stops'], extent: number, conic: boolean): Stop[] {
   const stops: Stop[] = [];
   const place = (v: string) => {
     if (conic && !v.endsWith('%')) return turns(v);
     const px = length(v, extent);
     return px === null ? null : px / extent;
   };
-  for (const arg of args) {
-    const words = split(arg, ' ');
-    const color = parseColor(words[0]!);
-    if (!color) continue; // A bare position is an interpolation hint.
-    if (words.length < 2) stops.push({ color, at: null });
-    for (const word of words.slice(1)) stops.push({ color, at: place(word) });
+  for (const [color, places] of args) {
+    if (!places.length) stops.push({ color, at: null });
+    for (const word of places) stops.push({ color, at: place(word) });
   }
   if (!stops.length) return stops;
   stops[0]!.at ??= 0;
@@ -105,19 +140,8 @@ function position(text: string | undefined, w: number, h: number): [number, numb
   return [read(words[0], w), read(words[1], h)];
 }
 
-/** Color of one gradient layer at a point in its box, or `null` if it is not a gradient. */
-function layerAt(layer: string, w: number, h: number, x: number, y: number): RGBA | null {
-  const m = /^(?:-webkit-)?(repeating-)?(linear|radial|conic)-gradient\(([\s\S]*)\)$/i.exec(layer);
-  if (!m || !(w > 0) || !(h > 0)) return null;
-  const repeat = !!m[1];
-  const kind = m[2]!.toLowerCase();
-  const args = split(m[3]!);
-  let config = '';
-  // No color starts with a digit or one of these words.
-  if (/^(?:[-+.\d]|(?:to|from|at|in|circle|ellipse|closest|farthest)\b)/i.test(args[0] ?? '')) {
-    config = args.shift()!.replace(/\s*\bin\s+[\w-]+(?:\s+(?:shorter|longer|increasing|decreasing)\s+hue)?/i, '').trim();
-  }
-
+/** Color of one gradient layer at a point in its box. */
+function layerAt({ _repeat: repeat, _kind: kind, _config: config, _stops: args }: Layer, w: number, h: number, x: number, y: number): RGBA | null {
   if (kind === 'linear') {
     let angle = Math.PI;
     if (/^to /i.test(config)) {
@@ -136,12 +160,13 @@ function layerAt(layer: string, w: number, h: number, x: number, y: number): RGB
     return stops.length ? colorAtStop(stops, t, repeat) : null;
   }
 
+  if (__LIGHT__ && kind === 'conic') return null;
   const [shape = '', where] = config.split(/\s*\bat\s+/i);
   const [cx, cy] = position(where, w, h);
   const dx = x - cx;
   const dy = y - cy;
 
-  if (kind === 'conic') {
+  if (!__LIGHT__ && kind === 'conic') {
     const from = turns(shape.replace(/^from\s+/i, '')) ?? 0;
     const stops = readStops(args, 1, true);
     const t = (((Math.atan2(dx, -dy) / (2 * Math.PI) - from) % 1) + 1) % 1;
@@ -174,9 +199,9 @@ function layerAt(layer: string, w: number, h: number, x: number, y: number): RGB
  */
 export function gradientAt(image: string, w: number, h: number, x: number, y: number): RGBA {
   let color = CLEAR;
-  if (!image || image === 'none') return color;
-  for (const layer of split(image)) {
-    const under = layerAt(layer, w, h, x, y);
+  if (!image || image === 'none' || !(w > 0) || !(h > 0)) return color;
+  for (const layer of layersOf(image)) {
+    const under = layer && layerAt(layer, w, h, x, y);
     if (under) color = over(color, under);
     if (color[3] >= 0.999) break;
   }

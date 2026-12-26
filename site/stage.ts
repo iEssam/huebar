@@ -50,6 +50,55 @@ const setups: Record<string, () => void> = {
   gradient() {
     page.innerHTML = '<div class="sky"><h1>Night to noon</h1><p>One gradient, 2400 pixels tall.</p></div>';
   },
+  backdrop() {
+    root.classList.add('backdrop');
+    page.innerHTML = `<h1>Low tide</h1>${['#fff4dc', '#0e3b43', '#ffcf56', '#f7f3ff'].map((color, i) =>
+      `<section class="slab" style="background:${color};color:${i === 1 ? '#fff' : '#14161a'}"><p>The gradient behind this card never moves.</p></section>`).join('')}`;
+  },
+  glow() {
+    page.innerHTML = '<div class="glow"></div><section class="app"><div><h1>Evening set</h1><p>The color behind this text ignores the pointer.</p></div><button id="g">Change the lights</button></section>';
+    const glow = document.querySelector('.glow')!;
+    document.getElementById('g')!.onclick = () => glow.classList.toggle('late');
+  },
+  pull() {
+    page.innerHTML =
+      section('#f7efe2', '#14161a', 'The last page', 'Scroll to the end, then press the button.') +
+      section('#f7efe2', '#14161a', '', 'Almost there.') +
+      '<section style="background:#7a2048;color:#fff"><h1>The end</h1><p>The pulled area is the color of this footer.</p><button id="p">Pull past the end</button></section>';
+    const button = document.getElementById('p')!;
+    button.style.marginTop = '1rem';
+    button.onclick = () => {
+      scrollTo(0, root.scrollHeight);
+      // The shift would move the reading points, so hold what is there now.
+      const { color } = bar.state.bottom;
+      root.style.setProperty('--end', color);
+      const release = bar.push({ top: bar.state.top.color, bottom: color }, false);
+      page.classList.add('pulled');
+      setTimeout(() => page.classList.remove('pulled'), 1100);
+      setTimeout(() => {
+        root.style.removeProperty('--end');
+        release();
+      }, 1600);
+    };
+  },
+  light() {
+    page.innerHTML =
+      section('#ffd9e6', '#14161a', 'Small shop', 'Running the light edition.') +
+      section('linear-gradient(#24527a,#5cc2b8)', '#fff', 'Opening hours', 'Gradients are read at the exact point.') +
+      section('#fff', '#14161a', 'Find us', 'Plain sections need no setup.') +
+      section('#2f3e1f', '#eaf5d9', 'Thank you', 'Scroll back up.');
+  },
+  tailwind() {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'tailwind.css';
+    document.head.append(link);
+    page.innerHTML = `
+      <section class="bg-amber-300"><h1>Detected</h1><p>No class here, so the bars match the page.</p></section>
+      <section class="bg-emerald-700 huebar-indigo-950" style="color:#fff"><h1>huebar-indigo-950</h1><p>Both bars hold indigo over this green.</p></section>
+      <section class="bg-amber-300"><h1>Detected</h1><p>And back to the page.</p></section>
+      <section class="bg-emerald-700 huebar-bottom-rose-500" style="color:#fff"><h1>huebar-bottom-rose-500</h1><p>Only the bottom bar changes.</p></section>`;
+  },
   modal() {
     page.innerHTML = `
       <section class="app" style="background:#6fc2a5">
@@ -175,21 +224,57 @@ const setups: Record<string, () => void> = {
 
 (setups[scene] ?? setups.sections!)();
 
-const bar = createHuebar({ strips: true });
+/** The light edition has no events, so the drawn bars check it once a frame. */
+async function lightBar(): Promise<Huebar> {
+  const light = (await import('./light.js')).createHuebar();
+  const inert = createHuebar({ auto: false, themeColor: false, cssVars: false, strips: false });
+  inert.destroy();
+  return new Proxy(inert, {
+    get(target, name) {
+      if (name === 'configure') return () => {};
+      if (name === 'on') {
+        return (type: string, listener: (event: unknown) => void) => {
+          let last = '';
+          const check = () => {
+            const { state } = light;
+            if (JSON.stringify(state) !== last) {
+              last = JSON.stringify(state);
+              listener(type === 'paint' ? { top: state.top.color, bottom: state.bottom.color } : bar.state);
+            }
+            requestAnimationFrame(check);
+          };
+          if (type !== 'viewport') check();
+          return () => {};
+        };
+      }
+      if (name === 'state') {
+        const { top, bottom } = light.state;
+        return { top: { ...top, transparent: false }, bottom: { ...bottom, transparent: false }, left: null, right: null };
+      }
+      return Reflect.get(name in light ? light : target, name);
+    },
+  });
+}
+
+const bar = scene === 'light' ? await lightBar() : createHuebar({ strips: true });
 
 const sampler = new Sampler();
-sampler.options = { probes: [], probeOffset: 4, minCoverage: 0.4, media: true, mediaInterval: 120 };
-sampler.base = new Root().base;
+sampler._options = { probes: [], probeOffset: 4, minCoverage: 0.4, media: true, mediaInterval: 120 };
+sampler._base = new Root()._base;
 
 const stage: Stage = {
   bar,
   base,
   baseText,
   onToolbar: null,
-  side: () => toHex(sampler.read('right', performance.now(), true)?.color ?? [1, 1, 1, 1]),
+  side: () => {
+    sampler._begin(performance.now(), true);
+    return toHex(sampler._read('right')?._color ?? [1, 1, 1, 1]);
+  },
   apply(options, colors) {
     bar.configure(options);
-    bar.set({ top: colors.top ?? null, bottom: colors.bottom ?? null });
+    const bottom = scene === 'light' && colors.bottom === 'transparent' ? null : colors.bottom;
+    bar.set({ top: colors.top ?? null, bottom: bottom ?? null });
   },
 };
 (window as unknown as { stage: Stage }).stage = stage;
