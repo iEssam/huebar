@@ -42,7 +42,7 @@ dialog p { margin-bottom: 1.25rem; }
 .list div { height: 92px; border-radius: 16px; background: #c4d0fb; margin-top: 0.75rem; padding: 1rem; }
 .player { position: fixed; left: 0; right: 0; bottom: var(--huebar-safe-bottom, 0px); padding: 1rem 1.5rem; background: #2b3fbf; color: #fff; display: flex; justify-content: space-between; font-weight: 600; }
 
-.masthead { position: sticky; top: 0; padding: 14px 20px; background: #fff; color: #14161a; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
+.masthead { position: sticky; top: 0; padding: 14px 20px; background: #1b2a4a; color: #fff; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
 article { padding: 20px 20px 160px; background: #fff; color: #14161a; }
 article p { margin-bottom: 1rem; }
 article figure { height: 220px; margin: 24px -20px; }
