@@ -1,0 +1,78 @@
+# API
+
+## `createHuebar(options?)`
+
+Starts the library and returns a `Huebar` instance. Use one instance per page. During server rendering it returns an instance whose methods do nothing.
+
+`import 'huebar/auto'` starts one with default options and puts it on `window.huebar`.
+
+### Options
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `auto` | `true` | Read colors from the page |
+| `colors` | none | Colors to hold from the start, as in `set()` |
+| `transition` | `240` ms, `ease-out`, `oklab` | A duration, `false`, or `{ duration, easing, space }` |
+| `respectReducedMotion` | `true` | Change instantly when the visitor prefers reduced motion |
+| `adjust` | none | `(color, edge) => color`, applied before painting |
+| `probes` | `[0.1, 0.5, 0.9]` | Where along the edge to read, as fractions of the width. The most common color wins |
+| `probeOffset` | `2` | Distance from the edge to read, in px |
+| `minCoverage` | `0.4` | Skip elements narrower than this share of the viewport |
+| `media` | `true` | Read pixels from images, video and canvas |
+| `mediaInterval` | `120` | Milliseconds between reads of a canvas or playing video. Slows to a quarter of this rate while the color holds still |
+| `themeColor` | `true` | Maintain `<meta name="theme-color">` from the top color |
+| `strips` | `'auto'` | Add the edge strips Safari 26+ reads. `'auto'` adds them in WebKit only |
+| `stripFeather` | `0` | Show this many pixels of each strip, fading out |
+| `root` | `'auto'` | Which edge drives the `<html>` background. `'auto'` is `'bottom'` in Chrome on Android and off elsewhere |
+| `cssVars` | `true` | Publish the `--huebar-*` variables |
+
+`easing` takes `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, or a function from 0–1 to 0–1. `space` is `oklab` or `srgb`.
+
+## Methods
+
+**`set(colors, transition?)`** holds colors until you release them. `colors` is a CSS color for both edges, or `{ top, bottom }`. An edge you leave out is untouched. `'auto'` or `null` releases an edge. Throws a `TypeError` for an invalid color.
+
+**`auto(edge?)`** releases one edge or both.
+
+**`push(colors, transition?)`** adds a temporary layer above `set()` and detection. Returns a function that removes it. Layers can be removed in any order.
+
+**`source(element, fn)`** supplies the color of an element. `fn` receives `{ edge, element, x, y }` and returns a CSS color, or `null` to use normal detection. Returns a function that removes it. Call `sample()` when the answer changes and nothing on the page does.
+
+**`sample()`** reads the page now, synchronously.
+
+**`refresh()`** forgets cached page colors and reads again. Use it after changing a stylesheet through the CSSOM, which raises no event.
+
+**`configure(options)`** changes options at runtime.
+
+**`on(type, listener)`** returns a function that unsubscribes.
+
+| Event | When | Payload |
+| --- | --- | --- |
+| `change` | A target color changed, before its transition | `HuebarState` |
+| `paint` | Colors were written, on each frame of a transition | `{ top, bottom }` |
+| `viewport` | Toolbar, safe-area or keyboard geometry changed | `ViewportState` |
+
+**`destroy()`** removes every element, style and listener, and restores the original root styles.
+
+## Properties
+
+**`state`** is `{ top, bottom }`, each with:
+
+- `color`: the target color, as `#rrggbb`
+- `source`: `'auto'`, `'manual'` or `'layer'`
+- `scheme`: `'dark'` when white text reads better on it, otherwise `'light'`
+
+**`viewport`** has `height`, `small`, `large`, `collapsed`, `dynamic`, `keyboard` and `safeArea`.
+
+**`support`** describes the current browser: `browser`, `engine`, `platform`, `version`, `standalone`, `top`, `bottom`, `independent` and `notes`. Each edge has a `control` of `'live'`, `'initial'`, `'none'` or `'unknown'`. It is a best guess from the user agent, so use it for messages and not for logic. `detectSupport()` returns the same object without starting anything.
+
+## Attributes
+
+| Attribute | Effect |
+| --- | --- |
+| `data-huebar="<color>"` | Use this color for the element and everything in it |
+| `data-huebar-top`, `data-huebar-bottom` | The same, for one edge. They win over `data-huebar` |
+| `data-huebar="ignore"` | Look through the element |
+| `data-huebar="auto"` | Return to detection inside a marked parent |
+
+A mark works even on elements with `pointer-events: none`. Those are treated as backgrounds, beneath anything detection can see. A mark on a modal `<dialog>` also covers its backdrop, so the whole edge takes that color.

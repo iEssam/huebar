@@ -1,0 +1,92 @@
+{
+  "name": "huebar",
+  "version": "0.1.0",
+  "description": "Match the browser's top and bottom bars to your page as it scrolls, transitions and changes theme.",
+  "keywords": [
+    "theme-color",
+    "safari",
+    "ios",
+    "liquid-glass",
+    "toolbar",
+    "status-bar",
+    "browser-ui",
+    "safe-area",
+    "viewport",
+    "edge-to-edge"
+  ],
+  "license": "MIT",
+  "author": "Essam Alghamedi (https://www.iessam.com)",
+  "homepage": "https://github.com/iEssam/huebar#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iEssam/huebar.git"
+  },
+  "bugs": "https://github.com/iEssam/huebar/issues",
+  "type": "module",
+  "sideEffects": [
+    "./dist/auto.js",
+    "./dist/cjs/auto.js",
+    "./dist/huebar.global.js"
+  ],
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/huebar.global.js",
+  "jsdelivr": "./dist/huebar.global.js",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./auto": {
+      "import": {
+        "types": "./dist/auto.d.ts",
+        "default": "./dist/auto.js"
+      },
+      "require": {
+        "types": "./dist/cjs/auto.d.ts",
+        "default": "./dist/cjs/auto.js"
+      }
+    },
+    "./global": "./dist/huebar.global.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "site": "node scripts/site.mjs",
+    "dev": "node scripts/site.mjs --serve",
+    "typecheck": "tsc",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "vitest run",
+    "test:browser": "npm run build && npm run site && playwright test",
+    "bench": "node scripts/bench.mjs",
+    "size": "node scripts/size.mjs",
+    "check:package": "publint --strict && attw --pack . --profile node16 --exclude-entrypoints global",
+    "prepublishOnly": "npm run typecheck && npm run build && npm run test:unit && npm run size && npm run check:package"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/spline-sans-mono": "^6.0.0",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "publint": "^0.3.25",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
