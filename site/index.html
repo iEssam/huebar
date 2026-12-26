@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Huebar: browser bars that match your page</title>
+  <meta name="description" content="A small, dependency-free library that keeps the browser's top and bottom bars in step with your page as it scrolls, opens modals, changes theme or renders WebGL.">
+  <meta name="theme-color" content="#ff5b35">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="main.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#try">Skip to the demo</a>
+
+  <section class="hero" id="top">
+    <header>
+      <a class="mark" href="#top">Huebar</a>
+      <nav aria-label="Main">
+        <a href="#try">Demo</a>
+        <a href="#support">Support</a>
+        <a href="https://github.com/iEssam/huebar">GitHub</a>
+      </nav>
+    </header>
+    <div class="hero-copy">
+      <h1>Browser bars that match your page</h1>
+      <p class="lead">Huebar reads the color at each edge of the screen and paints the browser’s bars to match, through scrolling, modals, themes and WebGL.</p>
+      <div class="install"><code>npm install huebar</code><button type="button" data-copy="npm install huebar">Copy</button></div>
+      <p class="here" id="here"></p>
+    </div>
+    <div class="hero-phone" id="hero-phone"></div>
+  </section>
+
+  <section class="lab" id="try">
+    <h2>Try each case</h2>
+    <p class="intro">The phone runs the real library on a real page. Only its bars are drawn, because a page can’t show you another browser’s interface. Drag the slider to compare.</p>
+    <div class="scenes" role="tablist" aria-label="Scenes" id="scenes"></div>
+    <div class="bench">
+      <div class="scene-copy" id="scene-panel" role="tabpanel">
+        <h3 id="scene-title"></h3>
+        <p id="scene-text"></p>
+        <pre><code id="scene-code"></code></pre>
+      </div>
+      <div class="lab-phone" id="lab-phone"></div>
+      <form class="controls" id="controls">
+        <fieldset>
+          <legend>Hold a color</legend>
+          <label class="row"><input type="checkbox" name="holdTop"> Top bar <input type="color" name="top" value="#6b2fd6" aria-label="Top color"></label>
+          <label class="row"><input type="checkbox" name="holdBottom"> Bottom bar <input type="color" name="bottom" value="#0b7a75" aria-label="Bottom color"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Transition</legend>
+          <label class="stack"><span>Duration <output id="duration-out">240 ms</output></span><input type="range" name="duration" min="0" max="1500" step="20" value="240"></label>
+          <label class="stack">Easing
+            <select name="easing"><option>ease-out</option><option>ease</option><option>ease-in-out</option><option>ease-in</option><option>linear</option></select>
+          </label>
+          <label class="stack">Blend through
+            <select name="space"><option value="oklab">OKLab</option><option value="srgb">sRGB</option></select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Detection</legend>
+          <label class="row"><input type="checkbox" name="auto" checked> Read the page</label>
+          <label class="row"><input type="checkbox" name="media" checked> Read images, video and canvas</label>
+          <label class="row"><input type="checkbox" name="show"> Show the Safari strips</label>
+        </fieldset>
+        <button type="reset">Reset</button>
+      </form>
+    </div>
+    <div class="output">
+      <pre><code id="config-code"></code></pre>
+      <button type="button" id="copy-config">Copy setup</button>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <div>
+      <h2>What Safari looks at</h2>
+      <p>Since version 26, Safari ignores <code>theme-color</code>. It checks one point, 4 pixels in from the middle of each edge, and takes the background of the fixed element it finds there.</p>
+      <p>Huebar keeps a strip at each edge that passes every check. A mask hides it from people, and Safari still reads it, because it uses the strip’s CSS background and not its pixels.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 560 330" role="img" aria-labelledby="edge-title">
+        <title id="edge-title">A 12 pixel strip across the top edge of the page, with Safari’s reading point 4 pixels inside it</title>
+        <rect class="d-bar" width="560" height="92"/>
+        <text class="d-on" x="24" y="54">Safari’s top bar</text>
+        <rect class="d-page" y="92" width="560" height="238"/>
+        <rect class="d-strip" y="92" width="560" height="96"/>
+        <line class="d-line" x1="280" x2="280" y1="92" y2="124"/>
+        <circle class="d-dot" cx="280" cy="124" r="8"/>
+        <text x="300" y="130">Reads here, 4px in</text>
+        <path class="d-line" d="M40 92v96M32 92h16M32 188h16"/>
+        <text x="58" y="146">12px strip</text>
+        <text x="24" y="232">Your page</text>
+      </svg>
+      <figcaption>Scaled up 8 times.</figcaption>
+    </figure>
+    <ul class="checks">
+      <li><strong>Thicker than 10px</strong>Thinner elements are skipped.</li>
+      <li><strong>At least 90% of the edge</strong>Narrow buttons don’t count.</li>
+      <li><strong>Its own layer</strong>Safari looks again when that layer repaints.</li>
+      <li><strong>Above any modal</strong>A backdrop on top freezes the old color, so the strip joins the top layer.</li>
+    </ul>
+  </section>
+
+  <section class="support" id="support">
+    <h2>What each browser allows</h2>
+    <p class="intro">Some bars can’t be colored by any page. Huebar does nothing there, and its CSS variables and events keep working.</p>
+    <div class="table">
+      <table>
+        <thead><tr><th scope="col">Browser</th><th scope="col">Top bar</th><th scope="col">Bottom bar</th><th scope="col">How it works</th></tr></thead>
+        <tbody id="support-rows"></tbody>
+      </table>
+    </div>
+    <p class="fine">The Safari 26 and Chrome for Android rules were read from the WebKit and Chromium source in December 2026. They are not published standards and can change.</p>
+  </section>
+
+  <section class="start" id="start">
+    <h2>Set it up once</h2>
+    <div class="steps">
+      <div>
+        <h3>Start it</h3>
+        <pre><code>import { createHuebar } from 'huebar'
+
+const bar = createHuebar()</code></pre>
+      </div>
+      <div>
+        <h3>Name a color where it matters</h3>
+        <pre><code>&lt;section data-huebar="#0f3d2e"&gt;
+&lt;header data-huebar="ignore"&gt;
+&lt;footer data-huebar-bottom="#111"&gt;</code></pre>
+      </div>
+      <div>
+        <h3>Take over when you need to</h3>
+        <pre><code>bar.set({ top: '#fff' })
+const release = bar.push('#000')
+release()
+bar.auto()</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>MIT licensed. Made by <a href="https://www.iessam.com">Essam Alghamedi</a>.</p>
+    <p><a href="https://github.com/iEssam/huebar#readme">Documentation</a> <a href="https://github.com/iEssam/huebar/blob/main/docs/browser-support.md">Browser notes</a></p>
+  </footer>
+</body>
+</html>
