@@ -98,6 +98,11 @@ export class Strips {
     }
   }
 
+  /** With no strip to read, Safari lets the page show through that bar. */
+  clear(edge: Edge, clear: boolean) {
+    css(this.strips[edge], { display: clear ? 'none' : 'block' });
+  }
+
   write(edge: Edge, color: string) {
     this.attach();
     css(this.strips[edge], { 'background-color': color });

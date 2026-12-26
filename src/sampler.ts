@@ -43,6 +43,10 @@ export interface Sample {
   color: RGBA;
   /** The winning pixels move on their own, so keep reading. */
   live: boolean;
+  /** The page asked for this edge to be see-through. */
+  clear: boolean;
+  /** A modal or its backdrop is at this edge. */
+  modal: boolean;
 }
 
 /** Works out which color the page shows at each edge of the viewport. */
@@ -97,7 +101,7 @@ export class Sampler {
       }
     });
     if (!modal) this.scene[edge] = best.color;
-    return { color: best.color, live: hits.some((hit) => hit.live) };
+    return { color: best.color, live: hits.some((hit) => hit.live), clear: best.clear, modal };
   }
 
   private probe(
@@ -108,11 +112,12 @@ export class Sampler {
     now: number,
     force: boolean,
     opacity: Map<Element, number>,
-  ): Sample & { modal: boolean } {
+  ): Sample {
     let color = CLEAR;
     let live = false;
     let modal = false;
-    const result = () => ({ color, live, modal });
+    let clear = false;
+    const result = () => ({ color, live, modal, clear });
     const full = () => color[3] >= OPAQUE;
     const add = (under: RGBA) => {
       color = over(color, under);
@@ -136,7 +141,10 @@ export class Sampler {
       if (popovers.length && !popovers.some((popover) => popover.contains(el)) && dim()) return result();
 
       const mark = this.explicit(el, edge, x, y);
-      if (mark) {
+      if (mark?.color && !mark.color[3]) {
+        // Marked transparent. Detection still finds the color behind the bar.
+        clear ||= !color[3];
+      } else if (mark) {
         if (mark.skip || spent.has(mark.owner)) continue;
         spent.add(mark.owner);
         if (mark.color && add(fade(mark.color, this.opacityOf(mark.owner, opacity)))) return result();
@@ -181,6 +189,10 @@ export class Sampler {
       if (add(fade(mark.color, this.opacityOf(el, opacity)))) return result();
     }
 
+    if (document.body && !color[3]) {
+      const mark = this.explicit(document.body, edge, x, y);
+      clear ||= !!mark?.color && !mark.color[3];
+    }
     const base = this.base();
     for (const [el, fill, image] of [
       [document.body, base.body, base.bodyImage],

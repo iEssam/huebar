@@ -57,6 +57,22 @@ Detection reads whatever is on screen, so tweens of `background-color` work as t
 createHuebar({ transition: false })
 ```
 
+## Let the page scroll behind the bottom bar
+
+A sticky header colors the top bar, and the page shows through behind Safari's glass buttons at the bottom:
+
+```js
+createHuebar({ colors: { bottom: 'transparent' } })
+```
+
+To do it for one part of the page only, mark that part. The rest keeps its solid bar:
+
+```html
+<article data-huebar-bottom="transparent">…</article>
+```
+
+This needs Safari 26 or later on iPhone. Elsewhere the bar takes the page color as usual.
+
 ## Darken the bars slightly
 
 ```js

@@ -64,6 +64,7 @@ Detection handles solid colors, translucent layers, gradients, images, video and
 ```js
 bar.set('#101010')                     // hold both bars
 bar.set({ top: '#fff' })               // hold one, leave the other
+bar.set({ bottom: 'transparent' })     // let the page show through (Safari 26+ on iPhone)
 bar.auto()                             // back to detection
 
 const release = bar.push({ bottom: '#fff' })  // a temporary layer
