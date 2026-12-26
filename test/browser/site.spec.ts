@@ -34,6 +34,8 @@ test('every showcase scene runs and drives the drawn bars', async ({ page }) => 
 
 test('controls update the phone and the generated setup', async ({ page }) => {
   await page.goto('http://site.test/');
+  // The demo loads lazily, and starts below the fold on phones.
+  await page.locator('#lab-phone').scrollIntoViewIfNeeded();
   await expect(page.locator('#lab-phone .readout code')).toHaveCount(2);
   await page.locator('[name=holdTop]').check();
   await page.locator('[name=space]').selectOption('srgb');
