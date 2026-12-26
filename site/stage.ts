@@ -31,6 +31,14 @@ const setups: Record<string, () => void> = {
       section('#a9d3f5', '#14161a', 'Sky', 'Each edge is read separately.') +
       section('#4a1942', '#ffd9ee', 'Plum', 'Scroll back and it all runs in reverse.');
   },
+  article() {
+    page.innerHTML = `
+      <header class="masthead">The Daily Bar</header>
+      <article data-huebar-bottom="transparent"><h1>Let the page show through</h1>${
+        ['#1d4ed8', '#e11d48', '#0f766e', '#f59e0b', '#7c3aed', '#111827'].map((color, i) =>
+          `<p>Paragraph ${i + 1}. The top bar takes the color of this header. The bottom bar has no color of its own, so the text and pictures scroll past behind its buttons.</p><p>Nothing here is fixed to the bottom of the screen, which is what makes Safari draw glass there.</p><figure style="background:${color}"></figure>`).join('')
+      }</article>`;
+  },
   gradient() {
     page.innerHTML = '<div class="sky"><h1>Night to noon</h1><p>One gradient, 2400 pixels tall.</p></div>';
   },

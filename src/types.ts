@@ -3,7 +3,11 @@ export type Edge = 'top' | 'bottom';
 /** sRGB with alpha. Every channel is 0–1. */
 export type RGBA = readonly [r: number, g: number, b: number, a: number];
 
-/** Any CSS color, including `var(--token)`. `'auto'` hands the edge back to detection. */
+/**
+ * Any CSS color, including `var(--token)`. `'auto'` hands the edge back to
+ * detection. `'transparent'` lets the page show through the bar in Safari 26+
+ * on iPhone, and keeps the detected color everywhere else.
+ */
 export type BarColor = string;
 
 /** One color for both bars, or one per edge. Edges you leave out are not touched. */
@@ -71,6 +75,8 @@ export interface EdgeState {
   source: ColorSource;
   /** Whether light or dark text is readable on it. */
   scheme: 'light' | 'dark';
+  /** The page is meant to show through this bar. `color` is then the page color behind it. */
+  transparent: boolean;
 }
 
 export interface HuebarState {
