@@ -56,7 +56,7 @@ test.describe('Safari strips', () => {
     expect([strip.top, strip.height]).toEqual([0, 12]);
     await page.evaluate(() => document.querySelector('dialog')!.close());
     await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-huebar-ui][popover]').length)).toBe(0);
-    expect((await h.strip('top'))!.color).toBe(rgb.red);
+    await expect.poll(async () => (await h.strip('top'))!.color).toBe(rgb.red);
   });
 });
 
