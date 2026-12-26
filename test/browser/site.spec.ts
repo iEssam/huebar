@@ -70,8 +70,16 @@ test('the iPhone Duo scene follows the page closed and open', async ({ page }) =
   await phone.scrollIntoViewIfNeeded();
   await expect(phone.locator('.readout')).toContainText('Side #f4d63a');
   await expect(phone.locator('.side .after')).toHaveCSS('background-color', 'rgb(244, 214, 58)');
-  await phone.locator('iframe').evaluate((frame) => (frame as HTMLIFrameElement).contentWindow!.scrollTo(0, 340));
-  await expect(phone.locator('.readout')).toContainText('Side #ff5b35');
+  // WebKit freezes a frame that is off screen, and loses a scroll made while it is.
+  await expect(async () => {
+    await phone.locator('iframe').evaluate((el) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const frame = (el as HTMLIFrameElement).contentWindow!;
+      frame.scrollTo(0, 0);
+      frame.scrollTo(0, 340);
+    });
+    await expect(phone.locator('.readout')).toContainText('Side #ff5b35', { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 
   await page.getByRole('button', { name: 'Open the phone' }).click();
   await expect(phone.locator('.bar.side')).toBeHidden();
