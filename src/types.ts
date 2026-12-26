@@ -36,7 +36,10 @@ export interface HuebarOptions {
   probes?: readonly number[];
   /** Distance from the viewport edge to read, in px. Default `2`. */
   probeOffset?: number;
-  /** Ignore elements narrower than this share of the viewport. Default `0.4`. */
+  /**
+   * Ignore elements narrower than this share of the viewport. Default `0.4`.
+   * Elements more than 8px clear of both sides are always ignored.
+   */
   minCoverage?: number;
   /** Read pixels from `<img>`, `<video>` and `<canvas>`. Default `true`. */
   media?: boolean;

@@ -17,7 +17,7 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 | `adjust` | none | `(color, edge) => color`, applied before painting |
 | `probes` | `[0.1, 0.5, 0.9]` | Where along the edge to read, as fractions of the width. The most common color wins |
 | `probeOffset` | `2` | Distance from the edge to read, in px |
-| `minCoverage` | `0.4` | Skip elements narrower than this share of the viewport |
+| `minCoverage` | `0.4` | Skip elements narrower than this share of the viewport. Buttons and cards more than 8px clear of both sides are always skipped |
 | `media` | `true` | Read pixels from images, video and canvas |
 | `mediaInterval` | `120` | Milliseconds between reads of a canvas or playing video. Slows to a quarter of this rate while the color holds still |
 | `themeColor` | `true` | Maintain `<meta name="theme-color">` from the top color |

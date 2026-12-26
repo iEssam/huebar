@@ -78,6 +78,19 @@ test.describe('modals', () => {
     await h.expect('#808080', '#204060');
   });
 
+  test('show the backdrop around a sheet that floats clear of the sides', async ({ h, page }) => {
+    await h.open(
+      `<section style="background:#ffffff"></section>
+       <dialog style="margin:auto auto 0;width:calc(100% - 48px);max-width:none;height:200px;border:0;padding:0;background:#ff0000"></dialog>
+       <style>::backdrop{background:rgb(0 0 0/.5)}</style>`,
+      { strips: true },
+    );
+    await page.evaluate(() => document.querySelector('dialog')!.showModal());
+    await h.expect('#808080', '#808080');
+    await page.evaluate(() => document.querySelector('dialog')!.close());
+    await h.expect('#ffffff', '#ffffff');
+  });
+
   test('work for popovers and plain overlays', async ({ h, page }) => {
     await h.open('<section style="background:#fff"></section><div id="p" popover>Hi</div>', {}, '<style>#p::backdrop{background:#000}</style>');
     await page.evaluate(() => document.getElementById('p')!.showPopover());
