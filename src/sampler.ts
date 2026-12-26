@@ -25,6 +25,15 @@ function stackAt(root: Document | ShadowRoot, x: number, y: number): Element[] {
   return out;
 }
 
+/**
+ * Pinch-zoomed iOS Safari hit-tests only the visible part, which innerWidth
+ * measures there. Elsewhere clientWidth is the smaller one, for scrollbars.
+ */
+const visibleWidth = () => Math.min(document.documentElement.clientWidth, innerWidth);
+
+/** The default body margin. An element this close to a side still reaches it. */
+const SIDE = 8;
+
 const contains = (el: Element, x: number, y: number) => {
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
@@ -59,7 +68,7 @@ export class Sampler {
 
   /** Read one edge, or `null` when the page has no layout to read. */
   read(edge: Edge, now: number, force = false): Sample | null {
-    const width = document.documentElement.clientWidth;
+    const width = visibleWidth();
     const height = innerHeight;
     if (!width || !height) return null;
     const { probes, probeOffset } = this.options;
@@ -134,8 +143,10 @@ export class Sampler {
         continue;
       }
 
-      // Clicking a ::backdrop hits the element that owns it.
-      if (!contains(el, x, y)) {
+      const surface = this.isSurface(el);
+      // Clicking a ::backdrop hits the element that owns it. It also shows
+      // around a dialog that is too narrow to be the surface itself.
+      if (!surface || !contains(el, x, y)) {
         if (el.matches('dialog') && this.isModal(el)) {
           modal = true;
           if (add(this.backdropOf(el, x, y))) return result();
@@ -149,7 +160,7 @@ export class Sampler {
         }
       }
 
-      if (el.getBoundingClientRect().width < innerWidth * this.options.minCoverage) continue;
+      if (!surface) continue;
       if (this.options.media && isLive(el)) live = true;
       const paint = this.paintOf(el, x, y, slot, now, force);
       if (paint[3] <= 0.004) continue;
@@ -205,6 +216,13 @@ export class Sampler {
       }
     }
     return null;
+  }
+
+  /** Wide enough, and not a button or card floating clear of both sides. */
+  private isSurface(el: Element) {
+    const { left, right, width } = el.getBoundingClientRect();
+    const visible = visibleWidth();
+    return width >= visible * this.options.minCoverage && (left <= SIDE || right >= visible - SIDE);
   }
 
   private isModal(el: Element) {
