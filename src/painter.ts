@@ -174,7 +174,9 @@ export class PageEnd {
     if (!fill.isConnected) document.documentElement.append(...this._parts);
     css(fill, { bottom: '0', height: '50%', 'background-color': color });
     // A shadow covers the screen without adding to the page's scroll height.
-    css(cover, { position: 'absolute', top: `${end}px`, height: '0', 'box-shadow': `0 0 0 ${2 * innerHeight}px ${canvas}` });
+    // WebKit keeps the prefixed property apart, and `all: initial` lets it win.
+    const shadow = `0 0 0 ${2 * innerHeight}px ${canvas}`;
+    css(cover, { position: 'absolute', top: `${end}px`, height: '0', '-webkit-box-shadow': shadow, 'box-shadow': shadow });
     if (!__LIGHT__) css(front, {
       display: lift?.height ? 'block' : 'none',
       bottom: '0',

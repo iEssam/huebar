@@ -35,6 +35,16 @@ for (const light of [false, true]) {
       expect(await size()).toEqual(before);
     });
 
+    test('keeps the page background visible above a short footer', async ({ h, page }) => {
+      const body = '<main style="height:2500px"></main><footer style="height:120px;background:#7a2048"></footer>';
+      await h.open(body, light ? {} : { overscroll: true }, '<style>body{background:#8cf}</style>');
+      await h.scroll(1e5);
+      await expect.poll(() => page.evaluate(parts)).toBeGreaterThan(1);
+      const covered = await page.screenshot();
+      await page.evaluate(() => window.bar.destroy());
+      expect(covered).toEqual(await page.screenshot());
+    });
+
     test('keeps the layers away until the end is near, and removes them on destroy', async ({ h, page }) => {
       await h.open(PAGE, light ? {} : { overscroll: true });
       expect(await page.evaluate(parts)).toBe(0);
