@@ -30,7 +30,7 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 
 ## Methods
 
-**`set(colors, transition?)`** holds colors until you release them. `colors` is a CSS color for both edges, or `{ top, bottom }`. An edge you leave out is untouched. `'auto'` or `null` releases an edge. Throws a `TypeError` for an invalid color.
+**`set(colors, transition?)`** holds colors until you release them. `colors` is a CSS color for both edges, or `{ top, bottom }`. An edge you leave out is untouched. `'auto'` or `null` releases an edge. `'transparent'` lets the page show through (below). Throws a `TypeError` for an invalid color.
 
 **`auto(edge?)`** releases one edge or both.
 
@@ -54,6 +54,12 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 
 **`destroy()`** removes every element, style and listener, and restores the original root styles.
 
+## Transparent bars
+
+`'transparent'` works anywhere a color does: `colors`, `set()`, `push()`, `source()` and the `data-huebar` attributes. Any fully transparent color counts.
+
+In Safari 26+ on iPhone the page then scrolls behind the bar, with only Safari's glass buttons on top. Other browsers can't do this, so they keep getting the page color, and so do the CSS variables. While a modal `<dialog>` is open, the bar takes the color of the sheet or backdrop as usual, then turns transparent again. Safari still colors the bar if your own page has a fixed or sticky element across that edge.
+
 ## Properties
 
 **`state`** is `{ top, bottom }`, each with:
@@ -61,6 +67,7 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 - `color`: the target color, as `#rrggbb`
 - `source`: `'auto'`, `'manual'` or `'layer'`
 - `scheme`: `'dark'` when white text reads better on it, otherwise `'light'`
+- `transparent`: `true` while the edge is set to `'transparent'`. `color` is then the page color behind the bar
 
 **`viewport`** has `height`, `small`, `large`, `collapsed`, `dynamic`, `keyboard` and `safeArea`.
 
@@ -72,6 +79,7 @@ Starts the library and returns a `Huebar` instance. Use one instance per page. D
 | --- | --- |
 | `data-huebar="<color>"` | Use this color for the element and everything in it |
 | `data-huebar-top`, `data-huebar-bottom` | The same, for one edge. They win over `data-huebar` |
+| `data-huebar="transparent"` | Let the page show through the bar while this element is at the edge |
 | `data-huebar="ignore"` | Look through the element |
 | `data-huebar="auto"` | Return to detection inside a marked parent |
 
