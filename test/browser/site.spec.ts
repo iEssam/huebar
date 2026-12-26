@@ -22,7 +22,7 @@ test('every showcase scene runs and drives the drawn bars', async ({ page }) => 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('http://site.test/');
   const scenes = await page.locator('#scenes button').allTextContents();
-  expect(scenes).toHaveLength(8);
+  expect(scenes).toHaveLength(10);
   for (const name of scenes) {
     await page.getByRole('tab', { name, exact: true }).click();
     // WebKit all but stops frames that are off screen, as this one is on phones.
@@ -46,4 +46,45 @@ test('controls update the phone and the generated setup', async ({ page }) => {
   await expect(page.locator('#config-code')).toContainText("space: 'srgb'");
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(page.locator('#config-code')).toContainText('createHuebar()');
+});
+
+test('the see-through scene lets the page run under the bottom bar', async ({ page }) => {
+  await page.goto('http://site.test/');
+  await page.getByRole('tab', { name: 'See-through', exact: true }).click();
+  const phone = page.locator('#lab-phone');
+  await phone.scrollIntoViewIfNeeded();
+  await expect(phone.locator('.readout code').last()).toHaveText('transparent');
+  const [frame, screen] = [await phone.locator('iframe').boundingBox(), await phone.locator('.screen').boundingBox()];
+  expect(Math.round(frame!.y + frame!.height)).toBe(Math.round(screen!.y + screen!.height));
+
+  await page.getByRole('tab', { name: 'Sections', exact: true }).click();
+  await page.locator('[name=clearBottom]').check();
+  await expect(phone.locator('.readout code').last()).toHaveText('transparent');
+  await expect(page.locator('#config-code')).toContainText("colors: { bottom: 'transparent' }");
+});
+
+test('the iPhone Duo scene follows the page closed and open', async ({ page }) => {
+  await page.goto('http://site.test/');
+  await page.getByRole('tab', { name: 'iPhone Duo', exact: true }).click();
+  const phone = page.locator('#lab-phone');
+  await phone.scrollIntoViewIfNeeded();
+  await expect(phone.locator('.readout')).toContainText('Side #f4d63a');
+  await expect(phone.locator('.side .after')).toHaveCSS('background-color', 'rgb(244, 214, 58)');
+  // WebKit freezes a frame that is off screen, and loses a scroll made while it is.
+  const scrolled = (text: string) =>
+    expect(async () => {
+      await phone.locator('iframe').evaluate((el) => {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const frame = (el as HTMLIFrameElement).contentWindow!;
+        frame.scrollTo(0, 0);
+        frame.scrollTo(0, 340);
+      });
+      await expect(phone.locator('.readout')).toContainText(text, { timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
+  await scrolled('Side #ff5b35');
+
+  await page.getByRole('button', { name: 'Open the phone' }).click();
+  await expect(phone.locator('.bar.side')).toBeHidden();
+  await expect(phone.locator('.bar.top')).toBeVisible();
+  await scrolled('Top #ff5b35');
 });

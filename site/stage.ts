@@ -1,4 +1,7 @@
 import { createHuebar } from '../src/index.js';
+import { toHex } from '../src/color.js';
+import { Root } from '../src/painter.js';
+import { Sampler } from '../src/sampler.js';
 import type { Huebar, HuebarOptions } from '../src/types.js';
 
 export interface Stage {
@@ -7,6 +10,8 @@ export interface Stage {
   baseText: string;
   apply(options: HuebarOptions, colors: { top?: string; bottom?: string }): void;
   onToolbar: ((small: boolean) => void) | null;
+  /** The color beside the page. Safari only has side bars on the top page, so a frame has to ask. */
+  side(): string;
 }
 
 const params = new URLSearchParams(location.search);
@@ -38,6 +43,9 @@ const setups: Record<string, () => void> = {
         ['#1d4ed8', '#e11d48', '#0f766e', '#f59e0b', '#7c3aed', '#111827'].map((color, i) =>
           `<p>Paragraph ${i + 1}. The top bar takes the color of this header. The bottom bar has no color of its own, so the text and pictures scroll past behind its buttons.</p><p>Nothing here is fixed to the bottom of the screen, which is what makes Safari draw glass there.</p><figure style="background:${color}"></figure>`).join('')
       }</article>`;
+  },
+  duo() {
+    setups.sections!();
   },
   gradient() {
     page.innerHTML = '<div class="sky"><h1>Night to noon</h1><p>One gradient, 2400 pixels tall.</p></div>';
@@ -169,11 +177,16 @@ const setups: Record<string, () => void> = {
 
 const bar = createHuebar({ strips: true });
 
+const sampler = new Sampler();
+sampler.options = { probes: [], probeOffset: 4, minCoverage: 0.4, media: true, mediaInterval: 120 };
+sampler.base = new Root().base;
+
 const stage: Stage = {
   bar,
   base,
   baseText,
   onToolbar: null,
+  side: () => toHex(sampler.read('right', performance.now(), true)?.color ?? [1, 1, 1, 1]),
   apply(options, colors) {
     bar.configure(options);
     bar.set({ top: colors.top ?? null, bottom: colors.bottom ?? null });

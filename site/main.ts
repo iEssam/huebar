@@ -88,6 +88,7 @@ function apply() {
   const colors: { top?: string; bottom?: string } = {};
   if (checked('holdTop')) colors.top = field('top').value;
   if (checked('holdBottom')) colors.bottom = field('bottom').value;
+  if (checked('clearBottom')) colors.bottom = 'transparent';
 
   $('#duration-out').textContent = `${duration} ms`;
   lab.configure(
@@ -120,6 +121,9 @@ form.addEventListener('input', (event) => {
   const name = (event.target as HTMLInputElement).name;
   if (name === 'top') field('holdTop').checked = true;
   if (name === 'bottom') field('holdBottom').checked = true;
+  // One bar can't be both.
+  if (name === 'clearBottom') field('holdBottom').checked = false;
+  if (name === 'bottom' || name === 'holdBottom') field('clearBottom').checked = false;
   apply();
 });
 form.addEventListener('reset', () => setTimeout(apply));
@@ -136,6 +140,7 @@ const safari = (os: string) => browser === 'safari' && platform === os && (versi
 const ROWS: { name: string; top: Cell; bottom: Cell; how: string; you: boolean }[] = [
   { name: 'Safari 26+, iPhone', top: YES, bottom: YES, how: 'Fixed strips. Safari blends the color with Liquid Glass, so it’s a close tint.', you: safari('ios') },
   { name: 'Safari 27, iPhone Duo', top: ['yes', 'Side bar when closed'], bottom: ['part', 'Closed only'], how: 'Closed, the clock and buttons sit beside the page, and that bar follows it too. Open, there is one bar on top.', you: false },
+  { name: 'Safari 26+, iPhone on its side', top: YES, bottom: YES, how: 'The empty space left and right of the page follows it too.', you: false },
   { name: 'Safari 26+, iPad', top: ['part', 'Until first scroll'], bottom: ['no', 'No bar'], how: 'Fixed strips. WebKit locks the top color after the visitor scrolls or taps.', you: safari('ipados') },
   { name: 'Safari 26+, Mac', top: ['part', 'Until first scroll'], bottom: ['no', 'No bar'], how: 'Same lock as iPad.', you: safari('macos') },
   { name: 'Safari 15 to 18', top: YES, bottom: ['no', 'Not separately'], how: 'theme-color, one color for the browser.', you: browser === 'safari' && !!version && version < 26 && !standalone },

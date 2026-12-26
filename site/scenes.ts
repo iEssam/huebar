@@ -33,6 +33,24 @@ const release = bar.push({ bottom: '#fff' })
 closeButton.onclick = release`,
   },
   {
+    id: 'article',
+    name: 'See-through',
+    title: 'Or let the page show through',
+    text: 'Mark an area transparent and the bar has no color of its own there. The header still colors the top bar, while text and pictures pass behind the address.',
+    code: `<main data-huebar-bottom="transparent">
+
+// Or from code
+bar.set({ bottom: 'transparent' })`,
+  },
+  {
+    id: 'duo',
+    name: 'iPhone Duo',
+    title: 'Closed or open, every bar follows',
+    text: 'Closed, the clock and buttons sit beside the page, and that bar takes the color covering most of its side. Open the phone and it becomes one bar on top.',
+    code: `// Nothing to configure. To set it yourself:
+bar.set({ right: '#123a2e' })`,
+  },
+  {
     id: 'theme',
     name: 'Dark mode',
     title: 'Themes, including the transition',

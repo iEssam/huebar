@@ -6,6 +6,11 @@
   <title>Huebar: browser bars that match your page</title>
   <meta name="description" content="A small, dependency-free library that keeps the browser's top and bottom bars in step with your page as it scrolls, opens modals, changes theme or renders WebGL.">
   <meta name="theme-color" content="#ff5b35">
+  <link rel="canonical" href="https://huebar.molham.studio/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://huebar.molham.studio/">
+  <meta property="og:title" content="Huebar: browser bars that match your page">
+  <meta property="og:description" content="Keeps the browser’s bars in step with your page as it scrolls, opens modals, changes theme or renders WebGL.">
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="main.css">
   <script type="module" src="main.js"></script>
@@ -47,6 +52,7 @@
           <legend>Hold a color</legend>
           <label class="row"><input type="checkbox" name="holdTop"> Top bar <input type="color" name="top" value="#6b2fd6" aria-label="Top color"></label>
           <label class="row"><input type="checkbox" name="holdBottom"> Bottom bar <input type="color" name="bottom" value="#0b7a75" aria-label="Bottom color"></label>
+          <label class="row"><input type="checkbox" name="clearBottom"> See-through bottom bar</label>
         </fieldset>
         <fieldset>
           <legend>Transition</legend>
@@ -78,6 +84,7 @@
       <h2>What Safari looks at</h2>
       <p>Since version 26, Safari ignores <code>theme-color</code>. It checks one point, 4 pixels in from the middle of each edge, and takes the background of the fixed element it finds there.</p>
       <p>Huebar keeps a strip at each edge that passes every check. A mask hides it from people, and Safari still reads it, because it uses the strip’s CSS background and not its pixels.</p>
+      <p>An iPhone Duo also has a bar beside the page while it’s closed, and Safari reads that edge the same way. Remove a strip and the page shows through instead.</p>
     </div>
     <figure>
       <svg viewBox="0 0 560 330" role="img" aria-labelledby="edge-title">
@@ -136,6 +143,12 @@ const bar = createHuebar()</code></pre>
 const release = bar.push('#000')
 release()
 bar.auto()</code></pre>
+      </div>
+      <div>
+        <h3>Let the page show through</h3>
+        <pre><code>&lt;main data-huebar-bottom="transparent"&gt;
+
+bar.set({ bottom: 'transparent' })</code></pre>
       </div>
     </div>
   </section>
