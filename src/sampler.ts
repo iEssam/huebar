@@ -186,6 +186,7 @@ export class Sampler {
       if (spent.has(el) || stack.includes(el) || !el.isConnected || !contains(el, x, y)) continue;
       const mark = this.explicit(el, edge, x, y);
       if (!mark || mark.skip || !mark.color || mark.owner !== el) continue;
+      clear ||= !mark.color[3] && !color[3];
       if (add(fade(mark.color, this.opacityOf(el, opacity)))) return result();
     }
 
