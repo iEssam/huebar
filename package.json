@@ -1,6 +1,6 @@
 {
   "name": "huebar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Match the browser's top and bottom bars to your page as it scrolls, transitions and changes theme.",
   "keywords": [
     "theme-color",
@@ -15,7 +15,7 @@
     "edge-to-edge"
   ],
   "license": "MIT",
-  "author": "Essam Alghamedi (https://www.iessam.com)",
+  "author": "Essam Ateq (https://www.iessam.com)",
   "homepage": "https://huebar.molham.studio",
   "repository": {
     "type": "git",

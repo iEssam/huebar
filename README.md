@@ -138,4 +138,4 @@ Leave that tag in place. Huebar adds its own ahead of it and removes it on `dest
 - [How it works](docs/how-it-works.md)
 - [Contributing](CONTRIBUTING.md)
 
-MIT © [Essam Alghamedi](https://www.iessam.com)
+MIT © [Essam Ateq](https://www.iessam.com)
