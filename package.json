@@ -1,6 +1,6 @@
 {
   "name": "huebar",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Match the browser's top and bottom bars to your page as it scrolls, transitions and changes theme.",
   "keywords": [
     "theme-color",

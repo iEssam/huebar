@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+The library is unchanged. The package is about a third of its size.
+
+- The module files no longer ship source maps. The minified script-tag files still do.
+- Those maps now open the original source in developer tools. Before, they only gave its file and line.
+- In CommonJS, `huebar/auto` and `huebar/light/auto` share the main file's code and no longer carry their own copy.
+
 ## 0.2.0
 
 Added
