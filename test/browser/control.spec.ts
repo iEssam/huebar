@@ -66,7 +66,8 @@ test('animates through intermediate colors and ends exactly', async ({ h, page }
   );
   expect(frames.length).toBeGreaterThan(3);
   expect([...frames].sort()).toEqual(frames);
-  expect(await h.meta()).toBe('#ffffff');
+  // The last animated frame can round to white just before the final write.
+  await expect.poll(h.meta).toBe('#ffffff');
 });
 
 test('respects reduced motion unless told otherwise', async ({ h, page }) => {

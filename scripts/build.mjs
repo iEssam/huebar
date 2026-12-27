@@ -3,11 +3,13 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { build } from 'esbuild';
 import { minify } from 'terser';
 
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+const SOURCE = `https://raw.githubusercontent.com/iEssam/huebar/v${version}/`;
+
 rmSync('dist', { recursive: true, force: true });
 
 const shared = {
   target: 'es2022',
-  sourcemap: true,
   logLevel: 'warning',
   minifySyntax: true,
   // Private members start with an underscore. Their names never leave a file.
@@ -15,6 +17,9 @@ const shared = {
 };
 const full = { ...shared, define: { __LIGHT__: 'false' } };
 const entryPoints = ['src/index.ts', 'src/auto.ts'];
+// Only the minified script-tag files ship source maps. The module files are
+// readable as they are, and their maps were most of the package.
+const script = { bundle: true, minify: true, sourcemap: true, format: 'iife' };
 const light = {
   ...shared,
   define: { __LIGHT__: 'true' },
@@ -25,27 +30,25 @@ const light = {
 await Promise.all([
   // Splitting lets the two entries share one copy of the library.
   build({ ...full, entryPoints, outdir: 'dist', bundle: true, splitting: true, format: 'esm', chunkNames: 'huebar' }),
-  build({ ...full, entryPoints, outdir: 'dist/cjs', bundle: true, format: 'cjs' }),
+  // CommonJS output cannot be split, so `auto` loads the main file instead.
+  build({ ...full, entryPoints, outdir: 'dist/cjs', bundle: true, format: 'cjs', external: ['./index.js'] }),
   build({
     ...full,
     stdin: { contents: "import { createHuebar, detectSupport } from './index.js'; globalThis.Huebar = { createHuebar, detectSupport };", resolveDir: 'src', loader: 'ts' },
+    ...script,
     outfile: 'dist/huebar.global.js',
-    bundle: true,
-    minify: true,
-    format: 'iife',
   }),
   // Tailwind 3 loads plugins with require(), which must return the plugin itself.
   build({ ...shared, entryPoints: ['src/tailwind.ts'], outdir: 'dist', bundle: true, format: 'esm' }),
   build({ ...shared, entryPoints: ['src/tailwind.ts'], outdir: 'dist/cjs', bundle: true, format: 'cjs', footer: { js: 'module.exports = module.exports.default;' } }),
   build({ ...light, outdir: 'dist', splitting: true, format: 'esm', chunkNames: 'huebar-light' }),
-  build({ ...light, outdir: 'dist/cjs', format: 'cjs' }),
+  build({ ...light, outdir: 'dist/cjs', format: 'cjs', external: ['./light.js'] }),
   build({
     ...light,
     entryPoints: undefined,
     stdin: { contents: "import { createHuebar } from './light.js'; globalThis.Huebar = { createHuebar };", resolveDir: 'src', loader: 'ts' },
+    ...script,
     outfile: 'dist/huebar-light.global.js',
-    minify: true,
-    format: 'iife',
   }),
 ]);
 
@@ -59,7 +62,9 @@ for (const name of ['huebar.global.js', 'huebar-light.global.js']) {
     sourceMap: { content: readFileSync(`${file}.map`, 'utf8'), filename: name, url: `${name}.map` },
   });
   writeFileSync(file, code);
-  writeFileSync(`${file}.map`, map);
+  // The package has no `src`, so developer tools load it from this version's tag.
+  const { sources, ...rest } = JSON.parse(map);
+  writeFileSync(`${file}.map`, JSON.stringify({ ...rest, sources: sources.map((path) => path.replace(/^\.\.\//, SOURCE)) }));
 }
 
 execFileSync('npx', ['tsc', '-p', 'tsconfig.build.json'], { stdio: 'inherit' });

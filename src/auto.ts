@@ -1,4 +1,4 @@
-import { createHuebar } from './huebar.js';
+import { createHuebar } from './index.js';
 import type { Huebar } from './types.js';
 
 declare global {
