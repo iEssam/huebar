@@ -5,7 +5,7 @@ import { compile } from 'tailwindcss';
 const serve = process.argv.includes('--serve');
 rmSync('site/dist', { recursive: true, force: true });
 mkdirSync('site/dist', { recursive: true });
-for (const file of ['index.html', 'stage.html', 'favicon.svg', 'og.png']) cpSync(`site/${file}`, `site/dist/${file}`);
+for (const file of ['index.html', 'stage.html', 'extended.html', 'favicon.svg', 'og.png']) cpSync(`site/${file}`, `site/dist/${file}`);
 
 const options = {
   entryPoints: ['site/main.ts', 'site/stage.ts', 'site/main.css', 'site/stage.css'],
@@ -21,6 +21,9 @@ const options = {
   assetNames: 'fonts/[name]',
   logLevel: 'info',
 };
+
+// Experimental page uses the unchanged full library, bundled separately.
+await build({ ...options, entryPoints: [{ in: 'src/index.ts', out: 'extended-huebar' }], external: [] });
 
 // The light edition is a build of its own, as it is on npm.
 await build({ ...options, entryPoints: ['site/light.ts'], external: [], define: { __LIGHT__: 'true' }, mangleProps: /^_[a-z]/ });
