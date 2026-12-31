@@ -6,20 +6,25 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Huebar — Extended viewport lab</title>
 <style>
-*{box-sizing:border-box}html{background:#14141a;color:#fff;font:14px system-ui,sans-serif}body{margin:0;overflow-x:clip}#scene{display:block;width:100%;height:var(--scene-height,100dvh);position:relative}body[data-mode="color"] #scene,body[data-mode="fixed"] #scene{position:fixed;inset:0;height:var(--ui-height,100dvh)}#ui{position:absolute;top:0;left:0;width:100%;height:var(--ui-height,100dvh);display:flex;flex-direction:column;justify-content:space-between;padding:max(13px,env(safe-area-inset-top)) 18px max(12px,env(safe-area-inset-bottom));pointer-events:none}#ui>*{pointer-events:auto}.header{align-self:flex-start;text-shadow:0 1px 5px #000}.brand{font-size:13px;letter-spacing:.12em;font-weight:750}h1{font-size:clamp(26px,6vw,40px);line-height:1.08;letter-spacing:-.045em;margin:5px 0 0}.panel{width:min(100%,540px);align-self:center;border:1px solid #ffffff40;border-radius:18px;padding:12px;background:#12121de8;backdrop-filter:blur(16px)}.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}button{border:1px solid #ffffff42;color:#fff;background:#ffffff0a;padding:9px 6px;border-radius:9px;font:inherit;font-size:12px;min-height:38px;cursor:pointer}button[aria-pressed=true]{background:#eaffb2;color:#17200b;border-color:#eaffb2;font-weight:700}.row{display:flex;align-items:center;gap:8px;margin-top:9px}.row label{white-space:nowrap;font-size:12px}.row input{min-width:0;flex:1;accent-color:#eaffb2}.row button{flex:1;min-height:32px;padding:6px}.desc{margin:8px 0 0;font-size:12px;line-height:1.35;color:#e1e1e9}.stats{font:10px/1.45 ui-monospace,SFMono-Regular,monospace;color:#c1c0d0;margin-top:7px;white-space:pre-wrap}body[data-lock=true]{touch-action:pan-x pinch-zoom}body[data-mode=color],body[data-mode=fixed],body[data-mode=clip]{overflow-y:hidden}body[data-mode=clip] #scene{position:absolute;top:0;left:0}body[data-mode=clip] #clipper{height:var(--ui-height,100dvh);overflow:hidden;position:relative}body[data-mode=flow] #clipper,body[data-mode=locked] #clipper,body[data-mode=guarded] #clipper{overflow:visible}html:has(body[data-mode=guarded]){overscroll-behavior-y:none}.error{color:#ffab9e}
+*{box-sizing:border-box}html{background:#14141a;color:#fff;font:14px system-ui,sans-serif}body{margin:0;overflow-x:clip}#scene{display:block;width:100%;height:var(--scene-height,100dvh);position:relative}body[data-mode="color"] #scene,body[data-mode="fixed"] #scene{position:fixed;inset:0;height:var(--ui-height,100dvh)}#ui{position:absolute;top:0;left:0;width:100%;height:var(--ui-height,100dvh);display:flex;flex-direction:column;justify-content:space-between;padding:max(13px,env(safe-area-inset-top)) 18px max(12px,env(safe-area-inset-bottom));pointer-events:none}#ui>*{pointer-events:auto}.header{align-self:flex-start;text-shadow:0 1px 5px #000}.brand{font-size:13px;letter-spacing:.12em;font-weight:750}h1{font-size:clamp(26px,6vw,40px);line-height:1.08;letter-spacing:-.045em;margin:5px 0 0}.panel{width:min(100%,540px);align-self:center;border:1px solid #ffffff40;border-radius:18px;padding:12px;background:#12121de8;backdrop-filter:blur(16px)}.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}button{border:1px solid #ffffff42;color:#fff;background:#ffffff0a;padding:9px 6px;border-radius:9px;font:inherit;font-size:12px;min-height:38px;cursor:pointer}button[aria-pressed=true]{background:#eaffb2;color:#17200b;border-color:#eaffb2;font-weight:700}.row{display:flex;align-items:center;gap:8px;margin-top:9px}.row label{white-space:nowrap;font-size:12px}.row input{min-width:0;flex:1;accent-color:#eaffb2}.row button{flex:1;min-height:32px;padding:6px}.desc{margin:8px 0 0;font-size:12px;line-height:1.35;color:#e1e1e9}.stats{font:10px/1.45 ui-monospace,SFMono-Regular,monospace;color:#c1c0d0;margin-top:7px;white-space:pre-wrap}body[data-lock=true]{touch-action:pan-x pinch-zoom}body[data-mode=color],body[data-mode=fixed],body[data-mode=clip]{overflow-y:hidden}body[data-mode=clip] #scene{position:absolute;top:0;left:0}body[data-mode=clip] #clipper{height:var(--ui-height,100dvh);overflow:hidden;position:relative}body[data-mode=flow] #clipper,body[data-mode=locked] #clipper,body[data-mode=guarded] #clipper{overflow:visible}html:has(body[data-mode=guarded]){overscroll-behavior-y:none}
+html:has(body[data-mode=snap]){scroll-snap-type:y mandatory;overscroll-behavior-y:none}
+#snap-area,#snap-end{display:none;pointer-events:none}
+body[data-mode=snap] #clipper{position:relative;overflow:visible}
+body[data-mode=snap] #snap-area{display:block;position:absolute;top:0;left:0;width:1px;height:calc(var(--ui-height) + var(--scroll-budget));scroll-snap-align:start;scroll-snap-stop:always}
+body[data-mode=snap] #snap-end{display:block;position:absolute;top:calc(var(--ui-height) + var(--scroll-budget) - 1px);left:0;width:1px;height:1px;scroll-snap-align:end;scroll-snap-stop:always}.error{color:#ffab9e}
 @media(max-height:420px){#ui{padding:8px;gap:5px}.header h1{font-size:20px}.panel{padding:7px}.desc{display:none}.row{margin-top:4px}.stats{font-size:9px}}
 </style>
 </head>
-<body data-mode="guarded" data-lock="false">
-<div id="clipper"><canvas id="scene" aria-hidden="true"></canvas></div>
+<body data-mode="snap" data-lock="false">
+<div id="clipper"><canvas id="scene" aria-hidden="true"></canvas><div id="snap-area" aria-hidden="true"></div><div id="snap-end" aria-hidden="true"></div></div>
 <main id="ui">
 <header class="header"><div class="brand">HUEBAR / LAB</div><h1>Beyond the bar.</h1></header>
 <section class="panel" aria-label="Experiment controls">
 <div class="modes">
 <button data-mode="color">1 · Color</button><button data-mode="fixed">2 · Fixed clear</button>
 <button data-mode="flow">3 · Extended flow</button><button data-mode="locked">4 · Extended locked</button>
-<button data-mode="clip">5 · Extended clipped</button><button data-mode="guarded" aria-pressed="true">6 · Guarded flow</button>
-</div><div class="row"><button id="pause" aria-pressed="false">Pause motion</button>
+<button data-mode="clip">5 · Extended clipped</button><button data-mode="guarded">6 · Guarded flow</button>
+</div><div class="row"><button data-mode="snap" aria-pressed="true">7 · Native snap</button><button id="pause" aria-pressed="false">Pause motion</button>
 </div>
 <p class="desc" id="desc">Look for moving stripes behind Safari's real bottom controls.</p>
 <div class="row"><label for="extension">Extra <span id="extra">120</span> px</label><input id="extension" type="range" min="0" max="260" step="10" value="120"></div>
@@ -36,10 +41,11 @@ const descriptions={
  fixed:'Transparent bars, fixed canvas sized to the original viewport.',
  flow:'Normal-flow canvas extends below the viewport. Scroll to reveal its real pixels.',
  locked:'Same extended normal-flow canvas, but vertical touch scrolling is blocked. Controls stay within the original viewport.',
+ snap:'Native CSS snap stops at the logical end, leaving a reserve. No JavaScript touch interception or scroll correction in this mode.',
  guarded:'120 px of usable scroll, plus a reserved extension that stays below the viewport. Scroll to the logical end; the stripes should still cover Safari’s bottom bar.',
  clip:'Negative control: oversized canvas inside an overflow-hidden viewport. Does Safari still clip it?'
 };
-let mode='guarded', bar, paused=false, phase=0, last=0, width=0,height=0,uiHeight=0,extra=120;
+let mode='snap', bar, paused=false, phase=0, last=0, width=0,height=0,uiHeight=0,extra=120,lastPaint=0,previousReport='';
 const scrollBudget=120;
 let touchY=null;
 const scrollLimit=()=>Math.max(0,Math.floor(document.documentElement.scrollHeight-window.innerHeight-extra));
@@ -49,7 +55,8 @@ const measure=()=>{
  uiHeight=Math.round(vv?.height||window.innerHeight);
  const styles=document.documentElement.style;
  styles.setProperty('--ui-height',uiHeight+'px');
- styles.setProperty('--scene-height',(uiHeight+extra+(mode==='guarded'?scrollBudget:0))+'px');
+ styles.setProperty('--scroll-budget',scrollBudget+'px');
+ styles.setProperty('--scene-height',(uiHeight+extra+(['guarded','snap'].includes(mode)?scrollBudget:0))+'px');
  width=scene.clientWidth;height=scene.clientHeight;
  const dpr=Math.min(window.devicePixelRatio||1,2);
  const w=Math.round(width*dpr),h=Math.round(height*dpr);
@@ -71,7 +78,7 @@ function paint(){
  }
  // Ruler marks in the extension: only genuine page pixels can reveal them.
  ctx.font='bold 10px ui-monospace, monospace';ctx.textAlign='left';
- const rulerStart=uiHeight+(mode==='guarded'?scrollBudget:0);
+ const rulerStart=uiHeight+(['guarded','snap'].includes(mode)?scrollBudget:0);
  for(let y=rulerStart;y<height;y+=20){
   ctx.fillStyle='#10121d';ctx.fillRect(7,y+2,72,15);ctx.fillStyle='#fff';ctx.fillText('+'+(y-rulerStart)+'px',12,y+13);
   ctx.fillStyle='#fff';ctx.fillRect(0,y,7,1);
@@ -81,31 +88,36 @@ function paint(){
 function report(){
  const vv=window.visualViewport,r=scene.getBoundingClientRect();
  const s=bar?.state?.bottom;
- stats.textContent='screen '+screen.width+'×'+screen.height+'  inner '+innerHeight+'  vv '+Math.round(vv?.height||innerHeight)+'\ncanvas '+Math.round(r.height)+'  doc '+document.documentElement.scrollHeight+'  scrollY '+Math.round(scrollY)+'\n'+(s?'Huebar bottom: '+(s.transparent?'transparent':s.color):'Huebar ready');
- if(mode==='guarded')stats.textContent+='\nreserve '+Math.max(0,Math.round(document.documentElement.scrollHeight-scrollY-window.innerHeight))+' px  limit '+scrollLimit()+' px';
+ let output='screen '+screen.width+'×'+screen.height+'  inner '+innerHeight+'  vv '+Math.round(vv?.height||innerHeight)+'\ncanvas '+Math.round(r.height)+'  doc '+document.documentElement.scrollHeight+'  scrollY '+Math.round(scrollY)+'\n'+(s?'Huebar bottom: '+(s.transparent?'transparent':s.color):'Huebar ready');
+ if(['guarded','snap'].includes(mode))output+='\nreserve '+Math.max(0,Math.round(document.documentElement.scrollHeight-scrollY-window.innerHeight))+' px  limit '+scrollLimit()+' px';
+ if(output!==previousReport){stats.textContent=output;previousReport=output;}
 }
 function select(next){
  mode=next;document.body.dataset.mode=mode;document.body.dataset.lock=String(mode==='locked');
  for(const b of document.querySelectorAll('[data-mode]'))if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
- desc.textContent=descriptions[mode];window.scrollTo(0,0);
+ desc.textContent=descriptions[mode];updateTouchHandlers();window.scrollTo(0,0);
  measure();paint();
  if(mode==='color'){bar.auto();bar.sample();}else{bar.set({top:'transparent',bottom:'transparent'});}
  report();
 }
 bar=createHuebar({transition:false,overscroll:false});
-select(mode);
 document.querySelectorAll('button[data-mode]').forEach(b=>b.addEventListener('click',()=>select(b.dataset.mode)));
 document.querySelector('#pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.textContent=paused?'Resume motion':'Pause motion';e.currentTarget.setAttribute('aria-pressed',String(paused));});
 slider.addEventListener('input',()=>{extra=Number(slider.value);document.querySelector('#extra').textContent=extra;measure();clampGuard();paint();report();});
-document.querySelector('#nudge').addEventListener('click',()=>{window.scrollTo(0,mode==='guarded'?Math.min(scrollY+24,scrollLimit()):scrollY+24);report();});
+document.querySelector('#nudge').addEventListener('click',()=>{window.scrollTo(0,['guarded','snap'].includes(mode)?Math.min(scrollY+24,scrollLimit()):scrollY+24);report();});
 document.querySelector('#reset').addEventListener('click',()=>{window.scrollTo(0,0);report();});
-document.addEventListener('touchstart',e=>{touchY=e.touches.length===1?e.touches[0].clientY:null;},{passive:true});
-document.addEventListener('touchmove',e=>{if(e.touches.length!==1||e.target.closest('input'))return;const y=e.touches[0].clientY;const delta=touchY===null?0:touchY-y;touchY=y;if(!e.cancelable)return;if(mode==='locked'){e.preventDefault();return;}if(mode==='guarded'&&delta>0&&scrollY+delta>=scrollLimit()){e.preventDefault();window.scrollTo(0,scrollLimit());}},{passive:false});
-for(const event of ['touchend','touchcancel'])document.addEventListener(event,()=>{touchY=null;},{passive:true});
+const onTouchStart=e=>{touchY=e.touches.length===1?e.touches[0].clientY:null;};
+const onTouchMove=e=>{if(e.touches.length!==1||e.target.closest('input'))return;const y=e.touches[0].clientY;const delta=touchY===null?0:touchY-y;touchY=y;if(!e.cancelable)return;if(mode==='locked'){e.preventDefault();return;}if(mode==='guarded'&&delta>0&&scrollY+delta>=scrollLimit()){e.preventDefault();window.scrollTo(0,scrollLimit());}};
+const onTouchEnd=()=>{touchY=null;};
+function updateTouchHandlers(){
+ document.removeEventListener('touchstart',onTouchStart);document.removeEventListener('touchmove',onTouchMove);document.removeEventListener('touchend',onTouchEnd);document.removeEventListener('touchcancel',onTouchEnd);
+ if(mode==='guarded'||mode==='locked'){document.addEventListener('touchstart',onTouchStart,{passive:true});document.addEventListener('touchmove',onTouchMove,{passive:false});document.addEventListener('touchend',onTouchEnd,{passive:true});document.addEventListener('touchcancel',onTouchEnd,{passive:true});}
+}
 window.addEventListener('resize',()=>{measure();clampGuard();paint();report();});
 window.visualViewport?.addEventListener('resize',()=>{measure();clampGuard();paint();report();});
-window.addEventListener('scroll',()=>{clampGuard();report();},{passive:true});
-function tick(now){if(!paused)phase+=(last?Math.min(now-last,40):0)*.045;last=now;paint();requestAnimationFrame(tick);}
+window.addEventListener('scroll',()=>{if(mode==='guarded')clampGuard();},{passive:true});
+select(mode);
+function tick(now){if(!paused){phase+=(last?Math.min(now-last,40):0)*.045;if(now-lastPaint>=32){paint();lastPaint=now;}}last=now;requestAnimationFrame(tick);}
 requestAnimationFrame(tick);setInterval(report,250);
 </script>
 </body>
